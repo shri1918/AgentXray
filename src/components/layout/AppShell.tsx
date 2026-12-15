@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   BarChart3,
+  BookOpen,
   Cpu,
   FolderKanban,
   Gauge,
@@ -33,6 +34,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Projects", href: "/projects", icon: <FolderKanban className="h-4 w-4" /> },
   { label: "Analytics", href: "/analytics", icon: <BarChart3 className="h-4 w-4" /> },
   { label: "GPU Monitor", href: "/gpu", icon: <Cpu className="h-4 w-4" /> },
+  { label: "Docs & Setup", href: "/docs", icon: <BookOpen className="h-4 w-4" /> },
   { label: "Settings", href: "/settings", icon: <Settings className="h-4 w-4" /> },
 ];
 
@@ -189,6 +191,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </button>
               ))}
             </div>
+            <Link
+              href="/docs"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#0B1934] px-2.5 py-1 text-xs text-slate-300 transition hover:border-teal-500/50 hover:text-teal-200"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-teal-400" />
+              Docs
+            </Link>
             <StatusBadge variant={health?.status === "ok" ? "ok" : "degraded"}>
               {health?.status === "ok" ? "API Online" : "API Offline"}
             </StatusBadge>
