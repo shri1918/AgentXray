@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import LoginPage from "@/app/login/page";
+import { DocsGuideContent } from "@/components/docs/DocsGuideContent";
 import { KpiGrid } from "@/components/dashboard/KpiGrid";
 import { ExecutionGraph } from "@/components/graph/ExecutionGraph";
 import { SpanInspector } from "@/components/inspector/SpanInspector";
@@ -164,5 +165,20 @@ describe("AgentXray Frontend Components", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Input" }));
     expect(screen.getByText(/\"role\": \"user\"/i)).toBeInTheDocument();
+  });
+
+  it("renders documentation guide and switches provider integration tabs", () => {
+    render(<DocsGuideContent />);
+    expect(
+      screen.getByText(/How to Connect & Observe Your AI Applications/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Anthropic Claude" }));
+    expect(
+      screen.getByText(/examples\/anthropic-python\/main\.py/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Ollama \/ vLLM/i }));
+    expect(screen.getByText(/examples\/ollama\/main\.py/i)).toBeInTheDocument();
   });
 });

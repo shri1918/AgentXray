@@ -5,6 +5,7 @@ import { Check, Copy, Key, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { StatusBadge } from "@/components/layout/StatusBadge";
+import { CodeBlock } from "@/components/ui/CodeBlock";
 import { apiClient, getApiBaseUrl } from "@/services/api";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -365,25 +366,23 @@ export default function ProjectsPage() {
                     </div>
                   )}
 
-                  <div className="space-y-2 text-xs text-slate-300">
-                    <div className="font-medium text-slate-200">
-                      1. Application &amp; SDK Environment Variables
-                    </div>
-                    <pre className="overflow-x-auto rounded border border-slate-800 bg-[#060F20] p-3 font-mono text-[11px] text-teal-200">
-{`# Consumed by your OpenAI / LLM application:
+                  <div className="space-y-3 text-xs text-slate-300">
+                    <CodeBlock
+                      title="1. Application & SDK Environment Variables"
+                      language="env"
+                      code={`# Consumed by your OpenAI / LLM application:
 OPENAI_API_KEY=your_openai_api_key
 OPENAI_BASE_URL=${apiBase}/v1
 
 # Consumed by AgentXray proxy header & Python SDK:
 AGENTXRAY_API_KEY=${displayKey}
 AGENTXRAY_PROJECT_ID=${activeProject.id}`}
-                    </pre>
+                    />
 
-                    <div className="font-medium text-slate-200">
-                      2. OpenAI / Ollama / vLLM Python Example
-                    </div>
-                    <pre className="overflow-x-auto rounded border border-slate-800 bg-[#060F20] p-3 font-mono text-[11px] text-slate-200">
-{`from openai import OpenAI
+                    <CodeBlock
+                      title="2. OpenAI / Ollama / vLLM Python Example"
+                      language="python"
+                      code={`from openai import OpenAI
 from agentxray import AgentXray
 
 ax = AgentXray(api_key="${displayKey}", endpoint="${apiBase}")
@@ -396,7 +395,7 @@ with ax.trace("customer-question"):
         model="gpt-4o-mini",
         messages=[{"role": "user", "content": f"Context: {docs}"}],
     )`}
-                    </pre>
+                    />
 
                     <div className="font-medium text-slate-200">
                       3. Configured Upstream Provider Endpoints
