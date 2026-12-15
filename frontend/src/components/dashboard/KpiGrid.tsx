@@ -1,0 +1,82 @@
+"use client";
+
+import { Activity, AlertTriangle, Clock, Coins, Layers, Zap } from "lucide-react";
+import { useUIStore } from "@/stores/uiStore";
+import type { AnalyticsSummary } from "@/types/api";
+
+export function formatCost(usd: number | null, inr: number | null, currency: "USD" | "INR"): string {
+  if (usd === null || inr === null) return "Unavailable";
+  if (currency === "INR") return `₹${inr.toFixed(4)}`;
+  return `$${usd.toFixed(4)}`;
+}
+
+export function KpiGrid({ summary }: { summary: AnalyticsSummary }) {
+  const currency = useUIStore((s) => s.currency);
+  const cards = [
+    {
+      label: "Total Requests",
+      value: summary.total_requests.toLocaleString(),
+      sub: `${summary.successful_requests} ok · ${summary.failed_requests} failed`,
+      icon: <Activity className="h-4 w-4 text-teal-400" />,
+    },
+    {
+      label: "Error Rate",
+      value: `${summary.error_rate.toFixed(2)}%`,
+      sub: `${summary.failed_requests} errors`,
+      icon: <AlertTriangle className="h-4 w-4 text-rose-400" />,
+    },
+    {
+      label: "Avg / P95 Latency",
+      value:
+        summary.avg_latency_ms !== null
+          ? `${summary.avg_latency_ms.toFixed(1)} ms`
+          : "—",
+      sub:
+        summary.p95_latency_ms !== null
+          ? `P95: ${summary.p95_latency_ms.toFixed(1)} ms`
+          : "No latency data",
+      icon: <Clock className="h-4 w-4 text-sky-400" />,
+    },
+    {
+      label: "Total Tokens",
+      value: summary.total_tokens.toLocaleString(),
+      sub: `${summary.total_input_tokens.toLocaleString()} in · ${summary.total_output_tokens.toLocaleString()} out`,
+      icon: <Zap className="h-4 w-4 text-amber-400" />,
+    },
+    {
+      label: `Estimated Cost (${currency})`,
+      value: formatCost(summary.estimated_cost_usd, summary.estimated_cost_inr, currency),
+      sub:
+        summary.cost_unavailable_count > 0
+          ? `${summary.cost_unavailable_count} traces missing usage/pricing`
+          : "Based on recorded usage",
+      icon: <Coins className="h-4 w-4 text-emerald-400" />,
+    },
+    {
+      label: "Active Projects",
+      value: summary.active_projects.toString(),
+      sub: `${summary.provider_distribution.length} active providers`,
+      icon: <Layers className="h-4 w-4 text-teal-400" />,
+    },
+  ];
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {cards.map((card) => (
+        <div
+          key={card.label}
+          className="rounded-lg border border-slate-800 bg-[#0A1730] p-4"
+        >
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>{card.label}</span>
+            {card.icon}
+          </div>
+          <div className="mt-2 font-mono text-xl font-semibold text-slate-100">
+            {card.value}
+          </div>
+          <div className="mt-1 text-[11px] text-slate-400">{card.sub}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
