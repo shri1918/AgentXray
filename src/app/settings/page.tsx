@@ -50,52 +50,52 @@ export default function SettingsPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-3xl space-y-6">
-        <div className="rounded-lg border border-slate-800 bg-[#0A1730] p-5">
-          <h1 className="text-sm font-semibold text-slate-100">Account Settings</h1>
+        <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-5 shadow-sm">
+          <h1 className="text-sm font-bold text-[#1b274a]">Account Settings</h1>
           <form onSubmit={handleProfileSubmit} className="mt-4 space-y-3">
             <div>
-              <label className="block text-xs text-slate-400">Email</label>
+              <label className="block text-xs font-semibold text-[#1b274a]/70">Email</label>
               <input
                 disabled
                 value={user?.email ?? ""}
-                className="mt-1 w-full rounded border border-slate-800 bg-[#060F20] px-3 py-1.5 font-mono text-xs text-slate-400"
+                className="mt-1 w-full rounded-lg border border-[#1b274a]/15 bg-[#e7d7ba]/60 px-3 py-1.5 font-mono text-xs text-[#1b274a]/70"
               />
             </div>
             <div>
-              <label htmlFor="profileName" className="block text-xs text-slate-300">
+              <label htmlFor="profileName" className="block text-xs font-semibold text-[#1b274a]">
                 Full Name
               </label>
               <input
                 id="profileName"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-700 bg-[#060F20] px-3 py-1.5 text-xs text-slate-100 focus:border-teal-400 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-[#1b274a]/20 bg-white px-3 py-1.5 text-xs text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
               />
             </div>
             <div className="flex items-center gap-3">
               <button
                 type="submit"
-                className="rounded bg-teal-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-teal-400"
+                className="rounded-lg bg-[#f38c2b] px-3 py-1.5 text-xs font-bold text-[#1b274a] hover:bg-[#df7a1a]"
               >
                 Update Profile
               </button>
-              {savedMsg && <span className="text-xs text-teal-300">{savedMsg}</span>}
+              {savedMsg && <span className="text-xs font-semibold text-emerald-700">{savedMsg}</span>}
             </div>
           </form>
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-[#0A1730] p-5">
-          <h2 className="text-sm font-semibold text-slate-100">Organizations</h2>
+        <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-5 shadow-sm">
+          <h2 className="text-sm font-bold text-[#1b274a]">Organizations</h2>
           <form onSubmit={handleCreateOrg} className="mt-3 flex gap-2">
             <input
               value={newOrgName}
               onChange={(e) => setNewOrgName(e.target.value)}
               placeholder="New organization name"
-              className="flex-1 rounded border border-slate-700 bg-[#060F20] px-3 py-1.5 text-xs text-slate-100 focus:border-teal-400 focus:outline-none"
+              className="flex-1 rounded-lg border border-[#1b274a]/20 bg-white px-3 py-1.5 text-xs text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
             />
             <button
               type="submit"
-              className="rounded bg-teal-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-teal-400"
+              className="rounded-lg bg-[#f38c2b] px-3 py-1.5 text-xs font-bold text-[#1b274a] hover:bg-[#df7a1a]"
             >
               Create Org
             </button>
@@ -105,15 +105,15 @@ export default function SettingsPage() {
             {orgs?.map((org) => (
               <div
                 key={org.id}
-                className="flex items-center justify-between rounded border border-slate-800 bg-[#071124] px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-lg border border-[#1b274a]/15 bg-[#f5ebd8] px-3 py-2 text-xs"
               >
                 <div>
-                  <span className="font-medium text-slate-100">{org.name}</span>
-                  <span className="ml-2 font-mono text-[11px] text-slate-400">
+                  <span className="font-bold text-[#1b274a]">{org.name}</span>
+                  <span className="ml-2 font-mono text-[11px] text-[#1b274a]/65">
                     /{org.slug}
                   </span>
                 </div>
-                <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] uppercase text-teal-300">
+                <span className="rounded bg-[#1b274a] px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-[#f38c2b]">
                   {org.role}
                 </span>
               </div>

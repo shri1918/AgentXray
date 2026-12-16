@@ -22,7 +22,7 @@ export default function GpuPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-lg font-semibold text-slate-100">
+              <h1 className="text-lg font-extrabold text-[#1b274a]">
                 Local GPU Telemetry
               </h1>
               {data && (
@@ -33,12 +33,12 @@ export default function GpuPage() {
                 </StatusBadge>
               )}
             </div>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[#1b274a]/70">
               Polls pynvml on NVIDIA hosts every 3s or runs explicit local simulator mode
             </p>
           </div>
 
-          <label className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0A1730] px-3 py-1.5 text-xs text-slate-300">
+          <label className="flex items-center gap-2 rounded-lg border border-[#1b274a]/20 bg-[#fbf6ec] px-3 py-1.5 text-xs font-semibold text-[#1b274a]">
             <input
               type="checkbox"
               checked={forceSimulator}
@@ -49,7 +49,7 @@ export default function GpuPage() {
         </div>
 
         {isLoading && (
-          <div className="rounded-lg border border-slate-800 bg-[#0A1730] p-6 text-xs text-slate-400">
+          <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-6 text-xs text-[#1b274a]/70">
             Reading GPU telemetry...
           </div>
         )}
@@ -58,59 +58,59 @@ export default function GpuPage() {
           {data?.devices.map((gpu) => (
             <div
               key={gpu.index}
-              className="space-y-4 rounded-lg border border-slate-800 bg-[#0A1730] p-5"
+              className="space-y-4 rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-5 shadow-sm"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Cpu className="h-4 w-4 text-teal-400" />
-                  <span className="text-sm font-semibold text-slate-100">
+                  <Cpu className="h-4 w-4 text-[#f38c2b]" />
+                  <span className="text-sm font-bold text-[#1b274a]">
                     {gpu.name}
                   </span>
                 </div>
-                <span className="font-mono text-xs text-slate-400">
+                <span className="font-mono text-xs font-bold text-[#1b274a]/70">
                   GPU #{gpu.index}
                 </span>
               </div>
 
               <div className="space-y-3 text-xs">
                 <div>
-                  <div className="flex justify-between text-slate-300">
+                  <div className="flex justify-between font-semibold text-[#1b274a]">
                     <span>Compute Utilization</span>
                     <span className="font-mono">{gpu.gpu_utilization_pct}%</span>
                   </div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-800">
+                  <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-[#e7d7ba]">
                     <div
-                      className="h-full bg-teal-400 transition-all"
+                      className="h-full bg-[#f38c2b] transition-all"
                       style={{ width: `${Math.min(100, gpu.gpu_utilization_pct)}%` }}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <div className="flex justify-between text-slate-300">
+                  <div className="flex justify-between font-semibold text-[#1b274a]">
                     <span>VRAM Usage</span>
                     <span className="font-mono">
                       {gpu.memory_used_mb.toFixed(0)} / {gpu.memory_total_mb.toFixed(0)} MB ({gpu.vram_utilization_pct}%)
                     </span>
                   </div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-800">
+                  <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-[#e7d7ba]">
                     <div
-                      className="h-full bg-sky-400 transition-all"
+                      className="h-full bg-[#1b274a] transition-all"
                       style={{ width: `${Math.min(100, gpu.vram_utilization_pct)}%` }}
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 border-t border-slate-800 pt-3 text-xs">
-                <div className="flex items-center gap-2 text-slate-300">
-                  <Flame className="h-3.5 w-3.5 text-amber-400" />
+              <div className="grid grid-cols-2 gap-3 border-t border-[#1b274a]/15 pt-3 text-xs font-semibold">
+                <div className="flex items-center gap-2 text-[#1b274a]">
+                  <Flame className="h-3.5 w-3.5 text-[#f38c2b]" />
                   <span>
                     Temp: {gpu.temperature_c !== null ? `${gpu.temperature_c}°C` : "—"}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-slate-300">
-                  <Zap className="h-3.5 w-3.5 text-teal-400" />
+                <div className="flex items-center gap-2 text-[#1b274a]">
+                  <Zap className="h-3.5 w-3.5 text-[#f38c2b]" />
                   <span>
                     Power:{" "}
                     {gpu.power_watts !== null

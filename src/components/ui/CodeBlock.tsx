@@ -20,20 +20,20 @@ export function CodeBlock({
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // Clipboard API unavailable in non-HTTPS/test contexts
+      // Clipboard API unavailable
     }
   };
 
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-800/90 bg-[#050C1B] shadow-inner">
+    <div className="overflow-hidden rounded-xl border border-[#1b274a]/20 bg-[#1b274a] shadow-sm">
       {(title || language) && (
-        <div className="flex items-center justify-between border-b border-slate-800/80 bg-[#081327] px-3.5 py-2">
+        <div className="flex items-center justify-between border-b border-white/10 bg-[#141e3b] px-3.5 py-2">
           <div className="flex items-center gap-2">
             {title && (
-              <span className="text-xs font-medium text-slate-200">{title}</span>
+              <span className="text-xs font-medium text-[#f5ebd8]">{title}</span>
             )}
             {language && (
-              <span className="rounded border border-slate-700/80 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] uppercase text-teal-300">
+              <span className="rounded bg-[#f38c2b] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#1b274a]">
                 {language}
               </span>
             )}
@@ -41,11 +41,11 @@ export function CodeBlock({
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1 rounded border border-slate-700/80 bg-slate-900/70 px-2 py-1 text-[11px] text-slate-300 transition hover:border-teal-500/50 hover:text-teal-200"
+            className="inline-flex items-center gap-1 rounded border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-[#e7d7ba] transition hover:border-[#f38c2b] hover:text-[#f38c2b]"
           >
             {copied ? (
               <>
-                <Check className="h-3 w-3 text-teal-400" />
+                <Check className="h-3 w-3 text-[#f38c2b]" />
                 Copied
               </>
             ) : (
@@ -57,7 +57,7 @@ export function CodeBlock({
           </button>
         </div>
       )}
-      <pre className="overflow-x-auto p-3.5 font-mono text-[11.5px] leading-relaxed text-slate-200">
+      <pre className="overflow-x-auto p-3.5 font-mono text-[11.5px] leading-relaxed text-[#f5ebd8]">
         <code>{code}</code>
       </pre>
     </div>
