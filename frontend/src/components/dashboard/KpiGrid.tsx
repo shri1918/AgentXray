@@ -17,13 +17,13 @@ export function KpiGrid({ summary }: { summary: AnalyticsSummary }) {
       label: "Total Requests",
       value: summary.total_requests.toLocaleString(),
       sub: `${summary.successful_requests} ok · ${summary.failed_requests} failed`,
-      icon: <Activity className="h-4 w-4 text-teal-400" />,
+      icon: <Activity className="h-4 w-4 text-[#f38c2b]" />,
     },
     {
       label: "Error Rate",
       value: `${summary.error_rate.toFixed(2)}%`,
       sub: `${summary.failed_requests} errors`,
-      icon: <AlertTriangle className="h-4 w-4 text-rose-400" />,
+      icon: <AlertTriangle className="h-4 w-4 text-rose-600" />,
     },
     {
       label: "Avg / P95 Latency",
@@ -35,13 +35,13 @@ export function KpiGrid({ summary }: { summary: AnalyticsSummary }) {
         summary.p95_latency_ms !== null
           ? `P95: ${summary.p95_latency_ms.toFixed(1)} ms`
           : "No latency data",
-      icon: <Clock className="h-4 w-4 text-sky-400" />,
+      icon: <Clock className="h-4 w-4 text-[#1b274a]" />,
     },
     {
       label: "Total Tokens",
       value: summary.total_tokens.toLocaleString(),
       sub: `${summary.total_input_tokens.toLocaleString()} in · ${summary.total_output_tokens.toLocaleString()} out`,
-      icon: <Zap className="h-4 w-4 text-amber-400" />,
+      icon: <Zap className="h-4 w-4 text-[#f38c2b]" />,
     },
     {
       label: `Estimated Cost (${currency})`,
@@ -50,13 +50,13 @@ export function KpiGrid({ summary }: { summary: AnalyticsSummary }) {
         summary.cost_unavailable_count > 0
           ? `${summary.cost_unavailable_count} traces missing usage/pricing`
           : "Based on recorded usage",
-      icon: <Coins className="h-4 w-4 text-emerald-400" />,
+      icon: <Coins className="h-4 w-4 text-emerald-700" />,
     },
     {
       label: "Active Projects",
       value: summary.active_projects.toString(),
       sub: `${summary.provider_distribution.length} active providers`,
-      icon: <Layers className="h-4 w-4 text-teal-400" />,
+      icon: <Layers className="h-4 w-4 text-[#1b274a]" />,
     },
   ];
 
@@ -65,16 +65,16 @@ export function KpiGrid({ summary }: { summary: AnalyticsSummary }) {
       {cards.map((card) => (
         <div
           key={card.label}
-          className="rounded-lg border border-slate-800 bg-[#0A1730] p-4"
+          className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm"
         >
-          <div className="flex items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#1b274a]/70">
             <span>{card.label}</span>
-            {card.icon}
+            <span className="rounded-lg bg-[#e7d7ba] p-1.5">{card.icon}</span>
           </div>
-          <div className="mt-2 font-mono text-xl font-semibold text-slate-100">
+          <div className="mt-2 font-mono text-xl font-bold text-[#1b274a]">
             {card.value}
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">{card.sub}</div>
+          <div className="mt-1 text-[11px] text-[#1b274a]/65">{card.sub}</div>
         </div>
       ))}
     </div>

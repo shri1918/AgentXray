@@ -41,24 +41,29 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#060F20] px-4">
-      <div className="w-full max-w-md rounded-xl border border-slate-800 bg-[#0A1730] p-6 shadow-xl">
-        <h1 className="text-base font-semibold text-slate-100">
-          Create your AgentXray account
-        </h1>
-        <p className="mt-1 text-xs text-slate-400">
+    <div className="flex min-h-screen items-center justify-center bg-[#e7d7ba] px-4 text-[#1b274a]">
+      <div className="w-full max-w-md rounded-2xl border border-[#1b274a]/20 bg-[#fbf6ec] p-6 shadow-lg">
+        <div className="flex items-center justify-between">
+          <h1 className="text-base font-bold text-[#1b274a]">
+            Create your AgentXray account
+          </h1>
+          <Link href="/" className="font-mono text-xs font-bold text-[#f38c2b] hover:underline">
+            Home
+          </Link>
+        </div>
+        <p className="mt-1 text-xs text-[#1b274a]/70">
           Provisions your user account and initial organization workspace.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           {error && (
-            <div className="rounded-md border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">
+            <div className="rounded-lg border border-rose-600/30 bg-rose-50 p-3 text-xs font-medium text-rose-900">
               {error}
             </div>
           )}
 
           <div>
-            <label htmlFor="fullName" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="fullName" className="block text-xs font-semibold text-[#1b274a]">
               Full Name
             </label>
             <input
@@ -67,12 +72,12 @@ export default function RegisterPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Ada Lovelace"
-              className="mt-1 w-full rounded-md border border-slate-700 bg-[#060F20] px-3 py-2 text-sm text-slate-100 focus:border-teal-400 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-[#1b274a]/25 bg-white px-3 py-2 text-sm text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="orgName" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="orgName" className="block text-xs font-semibold text-[#1b274a]">
               Organization Name
             </label>
             <input
@@ -80,12 +85,12 @@ export default function RegisterPage() {
               value={organizationName}
               onChange={(e) => setOrganizationName(e.target.value)}
               placeholder="Acme AI Lab"
-              className="mt-1 w-full rounded-md border border-slate-700 bg-[#060F20] px-3 py-2 text-sm text-slate-100 focus:border-teal-400 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-[#1b274a]/25 bg-white px-3 py-2 text-sm text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="regEmail" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="regEmail" className="block text-xs font-semibold text-[#1b274a]">
               Email
             </label>
             <input
@@ -94,12 +99,12 @@ export default function RegisterPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-700 bg-[#060F20] px-3 py-2 text-sm text-slate-100 focus:border-teal-400 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-[#1b274a]/25 bg-white px-3 py-2 text-sm text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="regPassword" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="regPassword" className="block text-xs font-semibold text-[#1b274a]">
               Password (min 8 chars)
             </label>
             <input
@@ -109,22 +114,22 @@ export default function RegisterPage() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-700 bg-[#060F20] px-3 py-2 text-sm text-slate-100 focus:border-teal-400 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-[#1b274a]/25 bg-white px-3 py-2 text-sm text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-md bg-teal-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-teal-400 disabled:opacity-50"
+            className="w-full rounded-lg bg-[#f38c2b] px-4 py-2 text-sm font-bold text-[#1b274a] shadow-sm transition hover:bg-[#df7a1a] disabled:opacity-50"
           >
             {loading ? "Creating account..." : "Create Account"}
           </button>
         </form>
 
-        <div className="mt-4 text-center text-xs text-slate-400">
+        <div className="mt-4 text-center text-xs text-[#1b274a]/75">
           Already registered?{" "}
-          <Link href="/login" className="text-teal-300 hover:text-teal-200">
+          <Link href="/login" className="font-semibold text-[#f38c2b] hover:underline">
             Sign in
           </Link>
         </div>

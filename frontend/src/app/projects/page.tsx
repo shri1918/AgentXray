@@ -134,26 +134,26 @@ export default function ProjectsPage() {
     <AppShell>
       <div className="space-y-6">
         <div className="grid gap-4 lg:grid-cols-12">
-          <div className="space-y-4 rounded-lg border border-slate-800 bg-[#0A1730] p-4 lg:col-span-5">
-            <h1 className="text-sm font-semibold text-slate-100">Projects</h1>
+          <div className="space-y-4 rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm lg:col-span-5">
+            <h1 className="text-sm font-bold text-[#1b274a]">Projects</h1>
             <form onSubmit={handleCreateProject} className="space-y-2.5">
               <input
                 value={newProjectName}
                 onChange={(e) => setNewProjectName(e.target.value)}
                 placeholder="New project name (e.g. Support Agent)"
                 required
-                className="w-full rounded-md border border-slate-700 bg-[#060F20] px-3 py-1.5 text-xs text-slate-100 focus:border-teal-400 focus:outline-none"
+                className="w-full rounded-lg border border-[#1b274a]/20 bg-white px-3 py-1.5 text-xs text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
               />
               <input
                 value={newProjectDesc}
                 onChange={(e) => setNewProjectDesc(e.target.value)}
                 placeholder="Optional description"
-                className="w-full rounded-md border border-slate-700 bg-[#060F20] px-3 py-1.5 text-xs text-slate-100 focus:border-teal-400 focus:outline-none"
+                className="w-full rounded-lg border border-[#1b274a]/20 bg-white px-3 py-1.5 text-xs text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={createProjectMut.isPending || !orgs?.length}
-                className="inline-flex items-center gap-1.5 rounded-md bg-teal-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-teal-400 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#f38c2b] px-3 py-1.5 text-xs font-bold text-[#1b274a] hover:bg-[#df7a1a] disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Create Project
@@ -165,22 +165,22 @@ export default function ProjectsPage() {
                 <div
                   key={p.id}
                   onClick={() => setSelectedProjectId(p.id)}
-                  className={`cursor-pointer rounded-md border p-3 transition ${
+                  className={`cursor-pointer rounded-lg border p-3 transition ${
                     activeProject?.id === p.id
-                      ? "border-teal-500/50 bg-teal-500/10"
-                      : "border-slate-800 bg-[#071124] hover:border-slate-700"
+                      ? "border-[#f38c2b] bg-[#f38c2b]/15"
+                      : "border-[#1b274a]/15 bg-[#f5ebd8]/70 hover:border-[#f38c2b]/60"
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-100">
+                    <span className="text-xs font-bold text-[#1b274a]">
                       {p.name}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">
+                    <span className="font-mono text-[10px] text-[#1b274a]/65">
                       {p.slug}
                     </span>
                   </div>
                   {p.description && (
-                    <p className="mt-1 text-[11px] text-slate-400">{p.description}</p>
+                    <p className="mt-1 text-[11px] text-[#1b274a]/75">{p.description}</p>
                   )}
                 </div>
               ))}
@@ -189,18 +189,18 @@ export default function ProjectsPage() {
 
           <div className="space-y-5 lg:col-span-7">
             {!activeProject ? (
-              <div className="rounded-lg border border-slate-800 bg-[#0A1730] p-8 text-center text-xs text-slate-400">
+              <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-8 text-center text-xs text-[#1b274a]/70">
                 Create a project to generate API keys and view developer onboarding instructions.
               </div>
             ) : (
               <>
-                <div className="rounded-lg border border-slate-800 bg-[#0A1730] p-4">
+                <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h2 className="text-sm font-semibold text-slate-100">
+                      <h2 className="text-sm font-bold text-[#1b274a]">
                         {activeProject.name} — Settings &amp; Privacy
                       </h2>
-                      <div className="font-mono text-[11px] text-slate-400">
+                      <div className="font-mono text-[11px] text-[#1b274a]/65">
                         Project ID: {activeProject.id}
                       </div>
                     </div>
@@ -209,14 +209,14 @@ export default function ProjectsPage() {
                         <button
                           type="button"
                           onClick={() => deleteProjectMut.mutate(activeProject.id)}
-                          className="rounded bg-rose-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-500"
+                          className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-500"
                         >
                           Confirm Delete
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300"
+                          className="rounded-lg border border-[#1b274a]/25 px-2.5 py-1 text-xs font-semibold text-[#1b274a]"
                         >
                           Cancel
                         </button>
@@ -225,7 +225,7 @@ export default function ProjectsPage() {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(activeProject.id)}
-                        className="inline-flex items-center gap-1 rounded border border-rose-500/40 px-2.5 py-1 text-xs text-rose-300 hover:bg-rose-950/40"
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-600/35 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Delete Project
@@ -233,8 +233,8 @@ export default function ProjectsPage() {
                     )}
                   </div>
 
-                  <div className="mt-4 flex flex-wrap gap-4 text-xs">
-                    <label className="flex items-center gap-2 text-slate-300">
+                  <div className="mt-4 flex flex-wrap gap-4 text-xs font-medium text-[#1b274a]">
+                    <label className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={activeProject.capture_prompts}
@@ -247,7 +247,7 @@ export default function ProjectsPage() {
                       />
                       Capture full prompts &amp; responses
                     </label>
-                    <label className="flex items-center gap-2 text-slate-300">
+                    <label className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={activeProject.redact_sensitive}
@@ -263,9 +263,9 @@ export default function ProjectsPage() {
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-slate-800 bg-[#0A1730] p-4">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-                    <Key className="h-4 w-4 text-teal-400" />
+                <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#1b274a]">
+                    <Key className="h-4 w-4 text-[#f38c2b]" />
                     Project API Keys
                   </div>
 
@@ -274,7 +274,7 @@ export default function ProjectsPage() {
                       value={newKeyName}
                       onChange={(e) => setNewKeyName(e.target.value)}
                       placeholder="Key label"
-                      className="flex-1 rounded-md border border-slate-700 bg-[#060F20] px-3 py-1.5 text-xs text-slate-100 focus:border-teal-400 focus:outline-none"
+                      className="flex-1 rounded-lg border border-[#1b274a]/20 bg-white px-3 py-1.5 text-xs text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
                     />
                     <button
                       type="button"
@@ -284,26 +284,26 @@ export default function ProjectsPage() {
                           name: newKeyName || "default-key",
                         })
                       }
-                      className="rounded-md bg-teal-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-teal-400"
+                      className="rounded-lg bg-[#f38c2b] px-3 py-1.5 text-xs font-bold text-[#1b274a] hover:bg-[#df7a1a]"
                     >
                       Generate Key
                     </button>
                   </div>
 
                   {createdRawKey && (
-                    <div className="mt-3 rounded-md border border-teal-500/40 bg-teal-950/30 p-3 text-xs">
-                      <div className="font-semibold text-teal-200">
+                    <div className="mt-3 rounded-xl border border-[#f38c2b]/50 bg-[#f38c2b]/15 p-3 text-xs">
+                      <div className="font-bold text-[#1b274a]">
                         Copy your new API key now (shown once):
                       </div>
-                      <div className="mt-1.5 flex items-center justify-between gap-2 rounded bg-[#060F20] px-2.5 py-1.5 font-mono text-[11px] text-teal-300">
+                      <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-[#1b274a] px-2.5 py-1.5 font-mono text-[11px] text-[#f38c2b]">
                         <span className="truncate">{createdRawKey}</span>
                         <button
                           type="button"
                           onClick={() => copyText("raw-key", createdRawKey)}
-                          className="text-slate-300 hover:text-white"
+                          className="text-[#f5ebd8] hover:text-[#f38c2b]"
                         >
                           {copiedId === "raw-key" ? (
-                            <Check className="h-3.5 w-3.5 text-teal-400" />
+                            <Check className="h-3.5 w-3.5 text-[#f38c2b]" />
                           ) : (
                             <Copy className="h-3.5 w-3.5" />
                           )}
@@ -316,11 +316,11 @@ export default function ProjectsPage() {
                     {apiKeys?.map((k) => (
                       <div
                         key={k.id}
-                        className="flex items-center justify-between rounded border border-slate-800 bg-[#071124] px-3 py-2 text-xs"
+                        className="flex items-center justify-between rounded-lg border border-[#1b274a]/15 bg-[#f5ebd8]/70 px-3 py-2 text-xs"
                       >
                         <div>
-                          <span className="font-medium text-slate-200">{k.name}</span>
-                          <span className="ml-2 font-mono text-[11px] text-slate-400">
+                          <span className="font-bold text-[#1b274a]">{k.name}</span>
+                          <span className="ml-2 font-mono text-[11px] text-[#1b274a]/70">
                             {k.key_prefix}••••••••
                           </span>
                         </div>
@@ -336,7 +336,7 @@ export default function ProjectsPage() {
                                   keyId: k.id,
                                 })
                               }
-                              className="text-xs text-rose-300 hover:text-rose-200"
+                              className="text-xs font-semibold text-rose-700 hover:underline"
                             >
                               Revoke
                             </button>
@@ -347,26 +347,26 @@ export default function ProjectsPage() {
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-slate-800 bg-[#0A1730] p-4 space-y-3">
+                <div className="space-y-3 rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-slate-100">
+                    <h2 className="text-sm font-bold text-[#1b274a]">
                       Developer Onboarding &amp; Integration
                     </h2>
                     <button
                       type="button"
                       onClick={runConnectionTest}
-                      className="rounded border border-teal-500/40 bg-teal-500/10 px-2.5 py-1 text-xs text-teal-200 hover:bg-teal-500/20"
+                      className="rounded-lg border border-[#f38c2b] bg-[#f38c2b]/20 px-2.5 py-1 text-xs font-bold text-[#1b274a] hover:bg-[#f38c2b]"
                     >
                       Test Connection
                     </button>
                   </div>
                   {connectionOk && (
-                    <div className="rounded border border-teal-500/30 bg-teal-950/30 px-3 py-2 font-mono text-[11px] text-teal-200">
+                    <div className="rounded-lg border border-emerald-700/30 bg-emerald-50 px-3 py-2 font-mono text-[11px] font-semibold text-[#1b274a]">
                       {connectionOk}
                     </div>
                   )}
 
-                  <div className="space-y-3 text-xs text-slate-300">
+                  <div className="space-y-3 text-xs">
                     <CodeBlock
                       title="1. Application & SDK Environment Variables"
                       language="env"
@@ -397,17 +397,17 @@ with ax.trace("customer-question"):
     )`}
                     />
 
-                    <div className="font-medium text-slate-200">
+                    <div className="font-bold text-[#1b274a]">
                       3. Configured Upstream Provider Endpoints
                     </div>
                     <div className="grid gap-1.5 sm:grid-cols-2">
                       {providers?.map((prov) => (
                         <div
                           key={prov.id}
-                          className="rounded border border-slate-800 bg-[#071124] px-2.5 py-1.5 font-mono text-[11px]"
+                          className="rounded-lg border border-[#1b274a]/15 bg-[#f5ebd8] px-2.5 py-1.5 font-mono text-[11px]"
                         >
-                          <span className="text-teal-300">{prov.provider}:</span>{" "}
-                          <span className="text-slate-400">{prov.base_url}</span>
+                          <span className="font-bold text-[#f38c2b]">{prov.provider}:</span>{" "}
+                          <span className="text-[#1b274a]/80">{prov.base_url}</span>
                         </div>
                       ))}
                     </div>

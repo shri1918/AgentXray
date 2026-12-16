@@ -1,10 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --ax-bg-primary: #060f20;
-  --ax-bg-surface: #0a1730;
-  --ax-border: #1e293b;
-  --ax-accent: #14b8a6;
+  --ax-bg-sandal: #e7d7ba;
+  --ax-bg-surface: #f5ebd8;
+  --ax-bg-card: #fbf6ec;
+  --ax-navy: #1b274a;
+  --ax-navy-muted: #435275;
+  --ax-orange: #f38c2b;
+  --ax-orange-hover: #df7a1a;
 }
 
 @theme inline {
@@ -13,7 +16,7 @@
 }
 
 body {
-  background-color: var(--ax-bg-primary);
-  color: #f1f5f9;
+  background-color: var(--ax-bg-sandal);
+  color: var(--ax-navy);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
