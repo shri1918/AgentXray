@@ -65,16 +65,16 @@ export function KpiGrid({ summary }: { summary: AnalyticsSummary }) {
       {cards.map((card) => (
         <div
           key={card.label}
-          className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm"
+          className="rounded-2xl border border-[#1b274a]/12 bg-[#fbf6ec]/95 p-5 shadow-[0_8px_24px_-12px_rgba(27,39,74,0.14)] transition hover:-translate-y-0.5 hover:border-[#f38c2b]/60"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-[#1b274a]/70">
             <span>{card.label}</span>
-            <span className="rounded-lg bg-[#e7d7ba] p-1.5">{card.icon}</span>
+            <span className="rounded-xl bg-[#e7d7ba] p-2">{card.icon}</span>
           </div>
-          <div className="mt-2 font-mono text-xl font-bold text-[#1b274a]">
+          <div className="mt-2.5 font-mono text-2xl font-extrabold tabular-nums tracking-tight text-[#1b274a]">
             {card.value}
           </div>
-          <div className="mt-1 text-[11px] text-[#1b274a]/65">{card.sub}</div>
+          <div className="mt-1 text-[11px] font-medium text-[#1b274a]/65">{card.sub}</div>
         </div>
       ))}
     </div>

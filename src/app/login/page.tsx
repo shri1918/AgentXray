@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { BrandMark } from "@/components/ui/BrandLogo";
 import { ApiClientError, apiClient } from "@/services/api";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -38,9 +39,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md rounded-2xl border border-[#1b274a]/20 bg-[#fbf6ec] p-6 shadow-lg">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1b274a] font-mono text-xs font-bold text-[#f38c2b]">
-              AX
-            </span>
+            <BrandMark size={34} />
             <div>
               <h1 className="text-base font-bold text-[#1b274a]">
                 Sign in to AgentXray

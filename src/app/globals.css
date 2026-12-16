@@ -15,8 +15,17 @@
   --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: var(--ax-bg-sandal);
   color: var(--ax-navy);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.ax-dot-grid {
+  background-image: radial-gradient(rgba(27, 39, 74, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
