@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ApiClientError, apiClient } from "@/services/api";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -43,14 +44,15 @@ export default function RegisterPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#e7d7ba] px-4 text-[#1b274a]">
       <div className="w-full max-w-md rounded-2xl border border-[#1b274a]/20 bg-[#fbf6ec] p-6 shadow-lg">
-        <div className="flex items-center justify-between">
-          <h1 className="text-base font-bold text-[#1b274a]">
-            Create your AgentXray account
-          </h1>
-          <Link href="/" className="font-mono text-xs font-bold text-[#f38c2b] hover:underline">
-            Home
+        <div className="mb-4 flex items-center justify-between">
+          <BrandLogo href="/" />
+          <Link href="/docs" className="text-xs font-semibold text-[#f38c2b] hover:underline">
+            Docs
           </Link>
         </div>
+        <h1 className="text-base font-bold text-[#1b274a]">
+          Create your AgentXray account
+        </h1>
         <p className="mt-1 text-xs text-[#1b274a]/70">
           Provisions your user account and initial organization workspace.
         </p>

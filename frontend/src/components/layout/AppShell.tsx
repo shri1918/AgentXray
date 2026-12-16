@@ -17,6 +17,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { StatusBadge } from "@/components/layout/StatusBadge";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useHealth } from "@/hooks/useHealth";
 import { apiClient } from "@/services/api";
 import { useAuthStore } from "@/stores/authStore";
@@ -71,7 +72,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (!accessToken) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#e7d7ba] text-xs font-medium text-[#1b274a]">
+      <div className="flex min-h-screen items-center justify-center bg-[#e7d7ba] text-xs font-semibold text-[#1b274a]">
         Redirecting to login...
       </div>
     );
@@ -80,26 +81,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen bg-[#e7d7ba] text-[#1b274a]">
       <aside
-        className={`flex flex-col border-r border-[#1b274a]/15 bg-[#f5ebd8] transition-all duration-150 ${
-          sidebarCollapsed ? "w-16" : "w-60"
+        className={`flex flex-col border-r border-[#1b274a]/12 bg-[#f5ebd8]/90 backdrop-blur transition-all duration-150 ${
+          sidebarCollapsed ? "w-16" : "w-64"
         }`}
       >
-        <div className="flex h-14 items-center justify-between border-b border-[#1b274a]/15 px-4">
-          {!sidebarCollapsed && (
-            <Link href="/dashboard" className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1b274a] font-mono text-xs font-bold text-[#f38c2b] shadow-sm">
-                AX
-              </span>
-              <span className="text-sm font-bold tracking-tight text-[#1b274a]">
-                AgentXray
-              </span>
-            </Link>
-          )}
+        <div className="flex h-16 items-center justify-between border-b border-[#1b274a]/12 px-4">
+          <BrandLogo href="/dashboard" compact={sidebarCollapsed} showTagline={!sidebarCollapsed} />
           <button
             type="button"
             onClick={toggleSidebar}
             aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="rounded-md p-1.5 text-[#1b274a]/70 hover:bg-[#e7d7ba] hover:text-[#1b274a]"
+            className="rounded-lg p-1.5 text-[#1b274a]/70 transition hover:bg-[#e7d7ba] hover:text-[#1b274a]"
           >
             {sidebarCollapsed ? (
               <PanelLeftOpen className="h-4 w-4" />
@@ -109,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 p-2.5">
+        <nav className="flex-1 space-y-1 p-3">
           {NAV_ITEMS.map((item) => {
             const active =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -117,7 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition ${
+                className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
                   active
                     ? "bg-[#f38c2b] text-[#1b274a] shadow-sm"
                     : "text-[#1b274a]/75 hover:bg-[#e7d7ba]/80 hover:text-[#1b274a]"
@@ -130,11 +122,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        <div className="border-t border-[#1b274a]/15 p-3">
+        <div className="border-t border-[#1b274a]/12 p-3">
           {!sidebarCollapsed && user && (
-            <div className="mb-2 truncate text-xs text-[#1b274a]">
-              <div className="font-semibold">{user.full_name}</div>
-              <div className="truncate font-mono text-[11px] text-[#1b274a]/65">
+            <div className="mb-2.5 rounded-xl bg-[#fbf6ec] p-2.5 text-xs text-[#1b274a] shadow-xs">
+              <div className="truncate font-bold">{user.full_name}</div>
+              <div className="truncate font-mono text-[10.5px] text-[#1b274a]/65">
                 {user.email}
               </div>
             </div>
@@ -142,7 +134,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-semibold text-[#1b274a]/75 hover:bg-rose-600/10 hover:text-rose-800"
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#1b274a]/75 transition hover:bg-rose-600/10 hover:text-rose-800"
           >
             <LogOut className="h-3.5 w-3.5" />
             {!sidebarCollapsed && <span>Sign out</span>}
@@ -151,19 +143,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 flex-wrap items-center justify-between gap-3 border-b border-[#1b274a]/15 bg-[#f5ebd8]/90 px-6 backdrop-blur">
+        <header className="sticky top-0 z-20 flex h-16 flex-wrap items-center justify-between gap-3 border-b border-[#1b274a]/12 bg-[#f5ebd8]/85 px-6 backdrop-blur-md">
           <div className="flex items-center gap-3">
             <label
               htmlFor="active-project-select"
-              className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#1b274a]/70"
+              className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#1b274a]/65"
             >
-              Project
+              Active Project
             </label>
             <select
               id="active-project-select"
               value={selectedProjectId ?? ""}
               onChange={(e) => setSelectedProjectId(e.target.value || null)}
-              className="rounded-lg border border-[#1b274a]/20 bg-[#fbf6ec] px-2.5 py-1 text-xs font-medium text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
+              className="rounded-xl border border-[#1b274a]/20 bg-[#fbf6ec] px-3 py-1.5 text-xs font-semibold text-[#1b274a] shadow-xs focus:border-[#f38c2b] focus:outline-none"
             >
               {!projects?.length && <option value="">No projects yet</option>}
               {projects?.map((p) => (
@@ -175,16 +167,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="inline-flex rounded-lg border border-[#1b274a]/20 bg-[#fbf6ec] p-0.5 text-[11px]">
+            <div className="inline-flex rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-0.5 text-[11px] shadow-xs">
               {(["USD", "INR"] as const).map((code) => (
                 <button
                   key={code}
                   type="button"
                   onClick={() => setCurrency(code)}
-                  className={`rounded-md px-2 py-0.5 font-mono font-semibold transition ${
+                  className={`rounded-lg px-2.5 py-1 font-mono font-bold transition ${
                     currency === code
                       ? "bg-[#f38c2b] text-[#1b274a]"
-                      : "text-[#1b274a]/70 hover:text-[#1b274a]"
+                      : "text-[#1b274a]/65 hover:text-[#1b274a]"
                   }`}
                 >
                   {code}
@@ -193,7 +185,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
             <Link
               href="/docs"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#1b274a]/20 bg-[#fbf6ec] px-2.5 py-1 text-xs font-semibold text-[#1b274a] transition hover:border-[#f38c2b]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] px-3 py-1.5 text-xs font-semibold text-[#1b274a] shadow-xs transition hover:border-[#f38c2b]"
             >
               <BookOpen className="h-3.5 w-3.5 text-[#f38c2b]" />
               Docs
