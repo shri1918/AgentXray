@@ -2,7 +2,6 @@
 
 import dagre from "@dagrejs/dagre";
 import {
-  Background,
   Controls,
   Handle,
   MiniMap,
@@ -14,6 +13,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useMemo } from "react";
+import { formatMs } from "@/components/run/runSpans";
 import type { GraphEdgeData, GraphNodeData } from "@/types/api";
 
 interface SpanFlowData extends Record<string, unknown> {
@@ -26,47 +26,39 @@ interface SpanFlowData extends Record<string, unknown> {
   selected: boolean;
 }
 
-const STATUS_RING: Record<string, string> = {
-  ok: "border-[#1b274a]/30 bg-[#fbf6ec]",
-  running: "border-[#f38c2b] bg-[#fff4e5] animate-pulse",
-  error: "border-rose-600 bg-rose-50",
-  cancelled: "border-[#1b274a]/20 bg-[#dfd0b1]",
+const STATUS_DOT: Record<string, string> = {
+  ok: "bg-good",
+  running: "bg-examined live",
+  error: "bg-bad",
 };
 
 function SpanNodeCard({ data }: NodeProps<Node<SpanFlowData>>) {
-  const ring = STATUS_RING[data.status] ?? "border-[#1b274a]/25 bg-[#fbf6ec]";
+  const detail = [data.provider, data.model].filter(Boolean).join(" ");
   return (
     <div
-      className={`min-w-[200px] max-w-[240px] rounded-xl border-2 px-3 py-2.5 shadow-sm transition ${ring} ${
-        data.selected ? "ring-2 ring-[#f38c2b]" : ""
+      className={`flex h-[76px] w-[220px] flex-col justify-center rounded-lg border bg-card px-3 transition-colors ${
+        data.selected
+          ? "border-examined ring-1 ring-examined"
+          : data.status === "error"
+            ? "border-bad"
+            : "border-line-strong hover:border-fg-3"
       }`}
     >
-      <Handle
-        type="target"
-        position={Position.Top}
-        className="!h-2.5 !w-2.5 !border-[#1b274a] !bg-[#f38c2b]"
-      />
-      <div className="flex items-center justify-between gap-2">
-        <span className="rounded bg-[#1b274a] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#f38c2b]">
-          {data.spanType}
-        </span>
-        <span className="font-mono text-[10px] font-semibold text-[#1b274a]/70">
-          {data.durationMs !== null ? `${data.durationMs.toFixed(1)} ms` : data.status}
+      <Handle type="target" position={Position.Top} className="!size-1.5 !min-w-0 !border-0 !bg-fg-3" />
+      <div className="flex items-center gap-2 text-[13px]">
+        <span className={`size-1.5 shrink-0 rounded-full ${STATUS_DOT[data.status] ?? "bg-fg-3"}`} />
+        <span className="truncate font-medium text-fg">{data.label}</span>
+      </div>
+      <div className="mt-1 flex justify-between gap-2 text-xs text-fg-3">
+        <span className="truncate font-mono">{data.spanType}</span>
+        <span className="shrink-0 tabular-nums text-fg-2">
+          {data.durationMs !== null ? formatMs(data.durationMs) : data.status}
         </span>
       </div>
-      <div className="mt-1.5 truncate text-xs font-bold text-[#1b274a]">
-        {data.label}
-      </div>
-      {(data.provider || data.model) && (
-        <div className="mt-1 truncate font-mono text-[10px] text-[#1b274a]/70">
-          {[data.provider, data.model].filter(Boolean).join(" · ")}
-        </div>
+      {detail && !data.label.includes(data.model ?? detail) && (
+        <div className="mt-0.5 truncate text-xs text-fg-3">{detail}</div>
       )}
-      <Handle
-        type="source"
-        position={Position.Bottom}
-        className="!h-2.5 !w-2.5 !border-[#1b274a] !bg-[#f38c2b]"
-      />
+      <Handle type="source" position={Position.Bottom} className="!size-1.5 !min-w-0 !border-0 !bg-fg-3" />
     </div>
   );
 }
@@ -80,10 +72,10 @@ function computeDagreLayout(
 ): { nodes: Node<SpanFlowData>[]; edges: Edge[] } {
   const graph = new dagre.graphlib.Graph();
   graph.setDefaultEdgeLabel(() => ({}));
-  graph.setGraph({ rankdir: "TB", nodesep: 48, ranksep: 64 });
+  graph.setGraph({ rankdir: "TB", nodesep: 32, ranksep: 48 });
 
   for (const n of rawNodes) {
-    graph.setNode(n.id, { width: 220, height: 84 });
+    graph.setNode(n.id, { width: 220, height: 76 });
   }
   for (const e of rawEdges) {
     graph.setEdge(e.source, e.target);
@@ -95,7 +87,9 @@ function computeDagreLayout(
     return {
       id: n.id,
       type: "spanNode",
-      position: { x: pos.x - 110, y: pos.y - 42 },
+      width: 220,
+      height: 76,
+      position: { x: pos.x - 110, y: pos.y - 38 },
       data: {
         label: n.label,
         spanType: n.span_type,
@@ -113,7 +107,7 @@ function computeDagreLayout(
     source: e.source,
     target: e.target,
     animated: rawNodes.some((n) => n.id === e.target && n.status === "running"),
-    style: { stroke: "#f38c2b", strokeWidth: 2 },
+    style: { stroke: "var(--fg-3)", strokeWidth: 1 },
   }));
 
   return { nodes, edges };
@@ -135,30 +129,35 @@ export function ExecutionGraph({
 
   if (graph.nodes.length === 0) {
     return (
-      <div className="flex h-[420px] items-center justify-center rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] text-xs font-medium text-[#1b274a]/70">
-        No execution spans recorded for this trace yet.
+      <div className="flex h-[440px] items-center justify-center px-6 text-center text-sm text-fg-2">
+        No execution spans recorded for this trace yet
       </div>
     );
   }
 
   return (
-    <div className="h-[460px] w-full overflow-hidden rounded-xl border border-[#1b274a]/20 bg-[#f5ebd8]">
+    <div className="h-[440px] w-full bg-sunken 2xl:h-full 2xl:min-h-[440px]">
       <ReactFlow
+        key={graph.nodes[0].id}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
         fitView
+        fitViewOptions={{ padding: 0.12, maxZoom: 1 }}
+        minZoom={0.2}
         onNodeClick={(_event, node) => {
           const match = graph.nodes.find((item) => item.id === node.id);
           onSelectSpan(match?.span_id ?? null);
         }}
       >
-        <Background color="#cbb894" gap={20} />
-        <Controls className="!border-[#1b274a]/20 !bg-[#fbf6ec] !text-[#1b274a]" />
+        <Controls showInteractive={false} />
         <MiniMap
-          nodeColor="#f38c2b"
-          maskColor="rgba(27, 39, 74, 0.15)"
-          className="!border-[#1b274a]/20 !bg-[#fbf6ec]"
+          pannable
+          style={{ width: 136, height: 88 }}
+          nodeColor={(node) => (node.data.selected ? "#f38c2b" : "#b9bcc4")}
+          nodeBorderRadius={12}
+          maskColor="rgb(23 25 30 / 0.06)"
+          className="hidden overflow-hidden rounded-lg border border-line sm:block"
         />
       </ReactFlow>
     </div>

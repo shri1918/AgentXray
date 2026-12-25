@@ -1,16 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Cpu, Flame, Zap } from "lucide-react";
-import { useState } from "react";
-import { AppShell } from "@/components/layout/AppShell";
-import { StatusBadge } from "@/components/layout/StatusBadge";
+import { useState, type ReactNode } from "react";
+import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { apiClient } from "@/services/api";
 
 export default function GpuPage() {
   const [forceSimulator, setForceSimulator] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["gpu", forceSimulator],
     queryFn: () => apiClient.getGpuMetrics(forceSimulator),
     refetchInterval: 3_000,
@@ -18,111 +16,127 @@ export default function GpuPage() {
 
   return (
     <AppShell>
+      <PageHeader
+        title="GPU monitor"
+        detail={
+          data
+            ? data.is_simulated
+              ? "Simulated readings, no NVIDIA GPU in use"
+              : `Live readings from ${data.source}, every 3 seconds`
+            : "Reads pynvml every 3 seconds on NVIDIA hosts"
+        }
+      >
+        <label className="flex h-9 items-center gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            checked={forceSimulator}
+            onChange={(e) => setForceSimulator(e.target.checked)}
+          />
+          Use the simulator
+        </label>
+      </PageHeader>
+
+      {isLoading && <div className="panel p-5 text-sm text-fg-2">Reading GPU</div>}
+      {isError && (
+        <div role="alert" className="rounded-lg bg-bad-wash px-4 py-3 text-sm text-bad">
+          Could not read GPU metrics
+        </div>
+      )}
+
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-lg font-extrabold text-[#1b274a]">
-                Local GPU Telemetry
-              </h1>
-              {data && (
-                <StatusBadge variant={data.is_simulated ? "loading" : "ok"}>
-                  {data.is_simulated
-                    ? "SIMULATED METRICS (No NVIDIA GPU)"
-                    : `REAL HARDWARE (${data.source})`}
-                </StatusBadge>
-              )}
+        {data?.devices.map((gpu) => (
+          <section key={gpu.index} className="panel">
+            <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 px-5">
+              <h2 className="text-base font-medium">{gpu.name}</h2>
+              <span className="text-sm tabular-nums text-fg-3">GPU {gpu.index}</span>
             </div>
-            <p className="mt-1 text-xs text-[#1b274a]/70">
-              Polls pynvml on NVIDIA hosts every 3s or runs explicit local simulator mode
-            </p>
-          </div>
-
-          <label className="flex items-center gap-2 rounded-lg border border-[#1b274a]/20 bg-[#fbf6ec] px-3 py-1.5 text-xs font-semibold text-[#1b274a]">
-            <input
-              type="checkbox"
-              checked={forceSimulator}
-              onChange={(e) => setForceSimulator(e.target.checked)}
-            />
-            Force Simulator Mode
-          </label>
-        </div>
-
-        {isLoading && (
-          <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-6 text-xs text-[#1b274a]/70">
-            Reading GPU telemetry...
-          </div>
-        )}
-
-        <div className="grid gap-4 md:grid-cols-2">
-          {data?.devices.map((gpu) => (
-            <div
-              key={gpu.index}
-              className="space-y-4 rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-5 shadow-sm"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Cpu className="h-4 w-4 text-[#f38c2b]" />
-                  <span className="text-sm font-bold text-[#1b274a]">
-                    {gpu.name}
-                  </span>
-                </div>
-                <span className="font-mono text-xs font-bold text-[#1b274a]/70">
-                  GPU #{gpu.index}
-                </span>
-              </div>
-
-              <div className="space-y-3 text-xs">
-                <div>
-                  <div className="flex justify-between font-semibold text-[#1b274a]">
-                    <span>Compute Utilization</span>
-                    <span className="font-mono">{gpu.gpu_utilization_pct}%</span>
-                  </div>
-                  <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-[#e7d7ba]">
-                    <div
-                      className="h-full bg-[#f38c2b] transition-all"
-                      style={{ width: `${Math.min(100, gpu.gpu_utilization_pct)}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between font-semibold text-[#1b274a]">
-                    <span>VRAM Usage</span>
-                    <span className="font-mono">
-                      {gpu.memory_used_mb.toFixed(0)} / {gpu.memory_total_mb.toFixed(0)} MB ({gpu.vram_utilization_pct}%)
-                    </span>
-                  </div>
-                  <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-[#e7d7ba]">
-                    <div
-                      className="h-full bg-[#1b274a] transition-all"
-                      style={{ width: `${Math.min(100, gpu.vram_utilization_pct)}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 border-t border-[#1b274a]/15 pt-3 text-xs font-semibold">
-                <div className="flex items-center gap-2 text-[#1b274a]">
-                  <Flame className="h-3.5 w-3.5 text-[#f38c2b]" />
-                  <span>
-                    Temp: {gpu.temperature_c !== null ? `${gpu.temperature_c}°C` : "—"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-[#1b274a]">
-                  <Zap className="h-3.5 w-3.5 text-[#f38c2b]" />
-                  <span>
-                    Power:{" "}
-                    {gpu.power_watts !== null
-                      ? `${gpu.power_watts}W / ${gpu.power_limit_watts ?? "—"}W`
-                      : "—"}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+            <dl className="grid gap-px border-t border-line bg-line sm:grid-cols-2 xl:grid-cols-12">
+              <Meter
+                label="Compute"
+                value={`${gpu.gpu_utilization_pct}`}
+                unit="%"
+                share={gpu.gpu_utilization_pct}
+                className="xl:col-span-4"
+              />
+              <Meter
+                label="Memory"
+                value={gpu.memory_used_mb.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                unit={`of ${gpu.memory_total_mb.toLocaleString("en-US", { maximumFractionDigits: 0 })} MB`}
+                share={gpu.vram_utilization_pct}
+                className="xl:col-span-4"
+              />
+              <Reading
+                label="Temperature"
+                value={gpu.temperature_c !== null ? `${gpu.temperature_c}` : null}
+                unit="°C"
+                className="xl:col-span-2"
+              />
+              <Reading
+                label="Power"
+                value={gpu.power_watts !== null ? `${gpu.power_watts}` : null}
+                unit={gpu.power_limit_watts !== null ? `of ${gpu.power_limit_watts} W` : "W"}
+                className="xl:col-span-2"
+              />
+            </dl>
+          </section>
+        ))}
       </div>
     </AppShell>
+  );
+}
+
+function Reading({
+  label,
+  value,
+  unit,
+  className = "",
+  children,
+}: {
+  label: string;
+  value: string | null;
+  unit: string;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={`bg-card p-5 ${className}`}>
+      <dt className="text-sm text-fg-2">{label}</dt>
+      <dd className="mt-3 whitespace-nowrap text-[32px] font-medium leading-9 tabular-nums">
+        {value ?? "No data"}
+        {value !== null && <span className="ml-2 text-sm font-normal text-fg-3">{unit}</span>}
+      </dd>
+      {children}
+    </div>
+  );
+}
+
+/** A reading against its limit, on a ruled 0 to 100 scale. */
+function Meter({
+  share,
+  ...reading
+}: {
+  label: string;
+  value: string;
+  unit: string;
+  share: number;
+  className?: string;
+}) {
+  const filled = Math.min(100, Math.max(0, share)) / 100;
+  return (
+    <Reading {...reading}>
+      <dd className="mt-6">
+        <div className="h-2 overflow-hidden rounded-[2px] bg-raised">
+          <div
+            className="h-full w-full origin-left bg-fg-2 transition-transform duration-300"
+            style={{ transform: `scaleX(${filled})` }}
+          />
+        </div>
+        <div className="mt-2 flex justify-between text-xs tabular-nums text-fg-3">
+          <span>0</span>
+          <span>{Math.round(share)}% used</span>
+          <span>100%</span>
+        </div>
+      </dd>
+    </Reading>
   );
 }

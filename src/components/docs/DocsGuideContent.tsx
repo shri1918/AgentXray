@@ -1,20 +1,39 @@
 "use client";
 
-import {
-  Activity,
-  BookOpen,
-  Cpu,
-  GitBranch,
-  Key,
-  Layers,
-  ShieldCheck,
-  Terminal,
-} from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import { getApiBaseUrl } from "@/services/api";
 
+const SECTIONS = [
+  ["quickstart", "Quickstart"],
+  ["env-vars", "Environment variables"],
+  ["proxy-guides", "Provider integrations"],
+  ["python-sdk", "Python SDK"],
+  ["otlp-api", "Span API and OTLP"],
+  ["platform-guide", "Security and dashboard"],
+] as const;
+
+const QUICKSTART = [
+  ["Start the platform", "FastAPI on :8000 and Next.js on :3000, with SQLite and nothing else to run"],
+  ["Create an account", "Registering also creates your organization"],
+  ["Generate a key", "Create a project under Projects and copy its ax_live_* key"],
+  ["Watch a run", "Point your LLM base_url or the SDK at AgentXray and open Traces"],
+] as const;
+
 type ProviderTab = "openai" | "nodejs" | "anthropic" | "ollama" | "gemini";
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section id={id} className="border-t border-line py-10 first:border-t-0 first:pt-0 lg:py-14">
+      <h2 className="text-2xl font-medium leading-8">{title}</h2>
+      <div className="mt-5 space-y-5 text-[15px] leading-6 text-fg-2">{children}</div>
+    </section>
+  );
+}
+
+function Code({ children }: { children: ReactNode }) {
+  return <code className="code-inline text-fg">{children}</code>;
+}
 
 export function DocsGuideContent() {
   const [providerTab, setProviderTab] = useState<ProviderTab>("openai");
@@ -55,7 +74,7 @@ for chunk in stream:
       title: "agent.ts",
       language: "typescript",
       notes:
-        "Works as a drop-in baseURL redirect for the official openai npm package with zero application refactoring.",
+        "Works as a drop-in baseURL redirect for the official openai npm package with no other changes to your app.",
       code: `import OpenAI from "openai";
 
 const client = new OpenAI({
@@ -149,94 +168,51 @@ print(resp.choices[0].message.content)`,
   const activeSnippet = providerSnippets[providerTab];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 text-[#1b274a]">
-      <div className="rounded-2xl border border-[#1b274a]/20 bg-[#fbf6ec] p-6 shadow-sm">
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#f38c2b]/20 px-3 py-1 font-mono text-[11px] font-bold text-[#1b274a]">
-          <BookOpen className="h-3.5 w-3.5 text-[#f38c2b]" />
-          AgentXray Documentation &amp; Implementation Guide
-        </div>
-        <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#1b274a]">
-          How to Connect &amp; Observe Your AI Applications
+    <div className="grid gap-x-8 lg:grid-cols-12">
+      <header className="pb-10 lg:col-span-9 lg:col-start-4 lg:pb-14">
+        <h1 className="max-w-[720px] text-balance text-[36px] font-medium leading-[1.08] tracking-[-0.01em] sm:text-[48px] sm:tracking-[-0.02em]">
+          How to connect &amp; observe your AI applications
         </h1>
-        <p className="mt-2 max-w-3xl text-xs leading-relaxed text-[#1b274a]/80">
-          AgentXray works alongside your existing LLM application without requiring you to rebuild your agent or RAG pipeline. Use the{" "}
-          <span className="font-mono font-bold text-[#f38c2b]">Universal LLM Proxy</span> for zero-code capture, the{" "}
-          <span className="font-mono font-bold text-[#f38c2b]">Python SDK</span> for internal retrieval &amp; database spans, or{" "}
-          <span className="font-mono font-bold text-[#f38c2b]">OTLP/HTTP</span> for OpenTelemetry pipelines.
+        <p className="mt-6 max-w-[640px] text-[17px] leading-7 text-fg-2">
+          AgentXray sits next to the app you already have. Send LLM calls through the proxy, wrap
+          retrieval and database steps with the Python SDK, or export OpenTelemetry spans over
+          OTLP/HTTP.
         </p>
+      </header>
 
-        <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
-          {[
-            ["#quickstart", "1. Quickstart"],
-            ["#env-vars", "2. Environment Variables"],
-            ["#proxy-guides", "3. Provider Integrations"],
-            ["#python-sdk", "4. Python SDK & RAG Spans"],
-            ["#otlp-api", "5. OTLP & Span API"],
-            ["#platform-guide", "6. Dashboard & Security"],
-          ].map(([href, label]) => (
-            <a
-              key={href}
-              href={href}
-              className="rounded-lg border border-[#1b274a]/20 bg-[#e7d7ba]/70 px-2.5 py-1 font-semibold text-[#1b274a] transition hover:border-[#f38c2b] hover:bg-[#f38c2b]/20"
-            >
-              {label}
-            </a>
+      <nav aria-label="On this page" className="mb-10 lg:col-span-3 lg:mb-0">
+        <ol className="border-t border-line text-sm lg:sticky lg:top-24">
+          {SECTIONS.map(([id, label], i) => (
+            <li key={id} className="border-b border-line">
+              <a
+                href={`#${id}`}
+                className="flex h-10 items-center gap-3 text-fg-2 transition-colors hover:text-fg"
+              >
+                <span className="w-4 tabular-nums text-fg-3">{i + 1}</span>
+                {label}
+              </a>
+            </li>
           ))}
-        </div>
-      </div>
+        </ol>
+      </nav>
 
-      <section id="quickstart" className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Terminal className="h-4 w-4 text-[#f38c2b]" />
-          <h2 className="text-base font-bold text-[#1b274a]">
-            1. Local Quickstart (4 Steps)
-          </h2>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-4">
-          {[
-            {
-              step: "01",
-              title: "Start Platform",
-              desc: "Run FastAPI on :8000 and Next.js on :3000 with SQLite (zero external infra).",
-            },
-            {
-              step: "02",
-              title: "Create Account",
-              desc: "Register in the web UI to provision your personal organization.",
-            },
-            {
-              step: "03",
-              title: "Generate Key",
-              desc: "Create a project in Projects and copy your ax_live_* API key.",
-            },
-            {
-              step: "04",
-              title: "Watch Live Traces",
-              desc: "Point your LLM base_url or SDK at AgentXray and inspect the DAG live.",
-            },
-          ].map((item) => (
-            <div
-              key={item.step}
-              className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm"
-            >
-              <div className="font-mono text-xs font-bold text-[#f38c2b]">
-                STEP {item.step}
-              </div>
-              <div className="mt-1 text-sm font-bold text-[#1b274a]">
-                {item.title}
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#1b274a]/75">
-                {item.desc}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <CodeBlock
-          title="Run AgentXray locally"
-          language="bash"
-          code={`# Terminal 1 — FastAPI Backend & SQLite Migrations
+      <div className="min-w-0 lg:col-span-9">
+        <Section id="quickstart" title="Run it locally">
+          <ol className="grid gap-x-8 sm:grid-cols-2">
+            {QUICKSTART.map(([title, desc], i) => (
+              <li key={title} className="flex gap-4 border-t border-line py-4">
+                <span className="w-4 shrink-0 tabular-nums text-fg-3">{i + 1}</span>
+                <span>
+                  <span className="block font-medium text-fg">{title}</span>
+                  {desc}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <CodeBlock
+            title="Run AgentXray locally"
+            language="bash"
+            code={`# Terminal 1 — FastAPI Backend & SQLite Migrations
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -250,109 +226,74 @@ npm run dev
 
 # Terminal 3 — Optional: Install Python SDK into your AI app environment
 pip install -e ./sdk/python`}
-        />
-      </section>
+          />
+        </Section>
 
-      <section id="env-vars" className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Key className="h-4 w-4 text-[#f38c2b]" />
-          <h2 className="text-base font-bold text-[#1b274a]">
-            2. Environment Variables (App vs. AgentXray)
-          </h2>
-        </div>
-        <p className="text-xs text-[#1b274a]/75">
-          Your application keeps its own LLM provider credentials. AgentXray never stores or charges for provider credits and never logs API keys.
-        </p>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-3 rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#1b274a]">
-              Consumed by Your AI Application
-            </div>
-            <CodeBlock
-              language="env"
-              code={`# Your own LLM provider credentials (forwarded upstream, never stored)
+        <Section id="env-vars" title="Environment variables">
+          <p className="max-w-[640px]">
+            Your app keeps its own provider credentials. AgentXray never stores them, logs them or
+            charges for usage.
+          </p>
+          <h3 className="pt-2 font-medium text-fg">Read by your app</h3>
+          <CodeBlock
+            language="env"
+            code={`# Your own LLM provider credentials (forwarded upstream, never stored)
 OPENAI_API_KEY=sk-your-openai-key
 ANTHROPIC_API_KEY=sk-ant-your-anthropic-key
 
 # Redirect your OpenAI SDK traffic through AgentXray
 OPENAI_BASE_URL=${apiBase}/v1`}
-            />
-          </div>
-
-          <div className="space-y-3 rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#f38c2b]">
-              Consumed by AgentXray SDK &amp; Headers
-            </div>
-            <CodeBlock
-              language="env"
-              code={`# Generated per-project in AgentXray (/projects)
+          />
+          <h3 className="pt-2 font-medium text-fg">Read by the AgentXray SDK and headers</h3>
+          <CodeBlock
+            language="env"
+            code={`# Generated per-project in AgentXray (/projects)
 AGENTXRAY_API_KEY=ax_live_xxxxxxxxxxxxxxxxxxxxx
 AGENTXRAY_PROJECT_ID=your_project_uuid
 AGENTXRAY_URL=${apiBase}`}
-            />
+          />
+        </Section>
+
+        <Section id="proxy-guides" title="Provider integrations">
+          <div
+            role="group"
+            aria-label="Provider"
+            className="flex gap-6 overflow-x-auto border-b border-line"
+          >
+            {(Object.keys(providerSnippets) as ProviderTab[]).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                aria-pressed={providerTab === tab}
+                onClick={() => setProviderTab(tab)}
+                className={`h-11 shrink-0 border-b text-[15px] transition-colors focus-visible:-outline-offset-2 ${
+                  providerTab === tab
+                    ? "border-fg text-fg"
+                    : "border-transparent text-fg-2 hover:text-fg"
+                }`}
+              >
+                {providerSnippets[tab].label}
+              </button>
+            ))}
           </div>
-        </div>
-      </section>
-
-      <section id="proxy-guides" className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4 text-[#f38c2b]" />
-          <h2 className="text-base font-bold text-[#1b274a]">
-            3. Universal LLM Proxy Integrations
-          </h2>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {(Object.keys(providerSnippets) as ProviderTab[]).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setProviderTab(tab)}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                providerTab === tab
-                  ? "border-[#f38c2b] bg-[#f38c2b] text-[#1b274a] shadow-sm"
-                  : "border-[#1b274a]/20 bg-[#fbf6ec] text-[#1b274a]/75 hover:border-[#f38c2b]"
-              }`}
-            >
-              {providerSnippets[tab].label}
-            </button>
-          ))}
-        </div>
-
-        <div className="space-y-3 rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4">
-          <p className="text-xs font-medium text-[#1b274a]/80">{activeSnippet.notes}</p>
+          <p className="max-w-[720px]">{activeSnippet.notes}</p>
           <CodeBlock
             title={activeSnippet.title}
             language={activeSnippet.language}
             code={activeSnippet.code}
           />
-        </div>
-      </section>
+        </Section>
 
-      <section id="python-sdk" className="space-y-4">
-        <div className="flex items-center gap-2">
-          <GitBranch className="h-4 w-4 text-[#f38c2b]" />
-          <h2 className="text-base font-bold text-[#1b274a]">
-            4. Python SDK: Tracing RAG, Vector Search &amp; Database Queries
-          </h2>
-        </div>
-        <p className="text-xs leading-relaxed text-[#1b274a]/80">
-          An LLM proxy sees provider requests and tool calls, while internal database queries and vector searches never cross the proxy boundary. Wrap those operations with{" "}
-          <code className="rounded bg-[#1b274a] px-1.5 py-0.5 font-mono text-[#f38c2b]">
-            AgentXray
-          </code>{" "}
-          and pass{" "}
-          <code className="rounded bg-[#1b274a] px-1.5 py-0.5 font-mono text-[#f38c2b]">
-            ax.proxy_headers()
-          </code>{" "}
-          to unify everything in one execution graph.
-        </p>
-
-        <CodeBlock
-          title="examples/rag-agent/main.py (Sync + Async + @trace_fn)"
-          language="python"
-          code={`import os
+        <Section id="python-sdk" title="Trace retrieval and database steps in Python">
+          <p className="max-w-[720px]">
+            The proxy sees provider requests and tool calls. Vector searches and database queries never
+            reach it. Wrap those with <Code>AgentXray</Code> and pass <Code>ax.proxy_headers()</Code>{" "}
+            with your LLM calls, so everything lands in one execution graph.
+          </p>
+          <CodeBlock
+            title="examples/rag-agent/main.py"
+            language="python"
+            code={`import os
 import httpx
 from agentxray import AgentXray
 
@@ -391,20 +332,12 @@ with ax.trace("customer-question"):
                 ],
             },
         )`}
-        />
-      </section>
+          />
+        </Section>
 
-      <section id="otlp-api" className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Activity className="h-4 w-4 text-[#f38c2b]" />
-          <h2 className="text-base font-bold text-[#1b274a]">
-            5. Direct HTTP Span &amp; OpenTelemetry OTLP Ingestion
-          </h2>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
+        <Section id="otlp-api" title="Send spans over HTTP or OpenTelemetry">
           <CodeBlock
-            title="POST /v1/spans (Single or Batch)"
+            title="POST /v1/spans, one or a batch"
             language="bash"
             code={`curl -X POST ${apiBase}/v1/spans \\
   -H "Content-Type: application/json" \\
@@ -421,52 +354,50 @@ with ax.trace("customer-question"):
   }'`}
           />
           <CodeBlock
-            title="POST /v1/otlp/v1/traces (OTLP/HTTP JSON)"
+            title="POST /v1/otlp/v1/traces, OTLP/HTTP JSON"
             language="bash"
             code={`# Point OpenTelemetry OTLP/HTTP JSON exporters to:
 OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=${apiBase}/v1/otlp/v1/traces
 OTEL_EXPORTER_OTLP_TRACES_HEADERS=X-AgentXray-Key=ax_live_your_key`}
           />
-        </div>
-      </section>
+        </Section>
 
-      <section id="platform-guide" className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-2 rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-5">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#1b274a]">
-            <ShieldCheck className="h-4 w-4 text-[#f38c2b]" />
-            Security, Redaction &amp; Isolation
+        <Section id="platform-guide" title="Security and dashboard">
+          <div className="grid gap-x-8 gap-y-10 md:grid-cols-2">
+            <div>
+              <h3 className="font-medium text-fg">Security, redaction and isolation</h3>
+              <ul className="mt-3">
+                <li className="border-t border-line py-3">
+                  Project keys (<Code>ax_live_*</Code>) are stored only as SHA-256 hashes
+                </li>
+                <li className="border-t border-line py-3">
+                  Prompt recording and secret redaction are set per project, under Projects
+                </li>
+                <li className="border-t border-line py-3">
+                  Members are <Code>owner</Code>, <Code>admin</Code>, <Code>member</Code> or{" "}
+                  <Code>viewer</Code>, and data is isolated by <Code>project_id</Code>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-medium text-fg">Traces, analytics and GPU</h3>
+              <ul className="mt-3">
+                <li className="border-t border-line py-3">
+                  Open Traces to watch runs arrive, and select any step for its overview, input, output,
+                  metadata and raw JSON
+                </li>
+                <li className="border-t border-line py-3">
+                  Set prices per million tokens in Analytics, and switch between USD and INR in the header
+                </li>
+                <li className="border-t border-line py-3">
+                  GPU monitor reads NVIDIA cards with <Code>pynvml</Code>, or shows labeled simulator
+                  readings
+                </li>
+              </ul>
+            </div>
           </div>
-          <ul className="space-y-1.5 text-xs leading-relaxed text-[#1b274a]/80">
-            <li>
-              • Project API keys (<code className="font-mono font-bold text-[#1b274a]">ax_live_*</code>) are stored exclusively as SHA-256 hashes.
-            </li>
-            <li>
-              • Toggle <strong>Capture Prompts</strong> and <strong>Auto-Redact Secrets</strong> per project under <strong>Projects</strong>.
-            </li>
-            <li>
-              • Organizations enforce RBAC (<code className="font-mono">owner / admin / member / viewer</code>) and strict <code className="font-mono">project_id</code> isolation.
-            </li>
-          </ul>
-        </div>
-
-        <div className="space-y-2 rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-5">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#1b274a]">
-            <Cpu className="h-4 w-4 text-[#f38c2b]" />
-            Live Graph, Analytics &amp; GPU Telemetry
-          </div>
-          <ul className="space-y-1.5 text-xs leading-relaxed text-[#1b274a]/80">
-            <li>
-              • Open <strong>Live Traces</strong> to watch WebSocket-streamed runs and click any node in the React Flow DAG to inspect <code className="font-mono">Overview / Input / Output / Metadata / Raw JSON</code>.
-            </li>
-            <li>
-              • Customize USD per-1M-token rates in <strong>Analytics</strong> and switch the header toggle between <strong>USD</strong> and <strong>INR</strong>.
-            </li>
-            <li>
-              • Monitor NVIDIA hardware via <code className="font-mono">pynvml</code> or inspect labeled local simulator metrics in <strong>GPU Monitor</strong>.
-            </li>
-          </ul>
-        </div>
-      </section>
+        </Section>
+      </div>
     </div>
   );
 }

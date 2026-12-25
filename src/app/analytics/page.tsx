@@ -1,10 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { AnalyticsCharts } from "@/components/analytics/AnalyticsCharts";
 import { formatCost, KpiGrid } from "@/components/dashboard/KpiGrid";
-import { AppShell } from "@/components/layout/AppShell";
+import { AppShell, PageHeader } from "@/components/layout/AppShell";
+import { formatMs } from "@/components/run/runSpans";
 import { apiClient } from "@/services/api";
 import { useAuthStore } from "@/stores/authStore";
 import { useUIStore } from "@/stores/uiStore";
@@ -51,37 +53,57 @@ export default function AnalyticsPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-lg font-extrabold text-[#1b274a]">
-            Token, Cost &amp; Latency Analytics
-          </h1>
-          <p className="text-xs text-[#1b274a]/70">
-            30-day usage breakdown, slowest/most expensive traces, and custom pricing registry
-          </p>
-        </div>
+      <PageHeader title="Analytics" detail="Tokens, cost and latency over the last 30 days" />
 
+      <div className="space-y-6">
         {summary && (
           <>
             <KpiGrid summary={summary} />
             <AnalyticsCharts summary={summary} />
 
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[#1b274a]">
-                  Most Expensive Traces
-                </h2>
-                <div className="mt-3 space-y-2 text-xs">
-                  {summary.most_expensive_traces.length === 0 ? (
-                    <div className="text-[#1b274a]/60">No cost-attributed traces yet.</div>
-                  ) : (
-                    summary.most_expensive_traces.map((t) => (
-                      <div
-                        key={t.id}
-                        className="flex items-center justify-between rounded-lg border border-[#1b274a]/15 bg-[#f5ebd8] px-3 py-2 font-mono"
+            <div className="panel grid gap-px bg-line! lg:grid-cols-12">
+            <section className="bg-card min-w-0 lg:col-span-7">
+              <h2 className="flex h-14 items-center px-5 text-base font-medium">Slowest traces</h2>
+              {summary.slowest_traces.length === 0 ? (
+                <p className="border-t border-line px-5 py-8 text-sm text-fg-2">No latency recorded yet</p>
+              ) : (
+                <ol>
+                  {summary.slowest_traces.map((t) => (
+                    <li key={t.id} className="border-t border-line">
+                      <Link
+                        href={`/traces?traceId=${encodeURIComponent(t.id)}`}
+                        className="flex h-11 items-center justify-between gap-4 px-5 text-sm transition-colors hover:bg-sunken focus-visible:-outline-offset-2"
                       >
-                        <span className="truncate font-semibold text-[#1b274a]">{t.name}</span>
-                        <span className="font-bold text-[#f38c2b]">
+                        <span className="min-w-0 truncate">
+                          {t.name}
+                          {t.model && <span className="ml-3 text-fg-3">{t.model}</span>}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-fg-2">
+                          {t.duration_ms !== null ? formatMs(t.duration_ms) : "Not finished"}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+            <section className="bg-card min-w-0 lg:col-span-5">
+              <h2 className="flex h-14 items-center px-5 text-base font-medium">Most expensive traces</h2>
+              {summary.most_expensive_traces.length === 0 ? (
+                <p className="border-t border-line px-5 py-8 text-sm text-fg-2">No traces with a cost yet</p>
+              ) : (
+                <ol>
+                  {summary.most_expensive_traces.map((t) => (
+                    <li key={t.id} className="border-t border-line">
+                      <Link
+                        href={`/traces?traceId=${encodeURIComponent(t.id)}`}
+                        className="flex h-11 items-center justify-between gap-4 px-5 text-sm transition-colors hover:bg-sunken focus-visible:-outline-offset-2"
+                      >
+                        <span className="min-w-0 truncate">
+                          {t.name}
+                          {t.model && <span className="ml-3 text-fg-3">{t.model}</span>}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-fg-2">
                           {formatCost(
                             t.estimated_cost_usd,
                             t.estimated_cost_usd !== null
@@ -90,112 +112,104 @@ export default function AnalyticsPage() {
                             currency,
                           )}
                         </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[#1b274a]">
-                  Slowest Traces
-                </h2>
-                <div className="mt-3 space-y-2 text-xs">
-                  {summary.slowest_traces.length === 0 ? (
-                    <div className="text-[#1b274a]/60">No latency measurements yet.</div>
-                  ) : (
-                    summary.slowest_traces.map((t) => (
-                      <div
-                        key={t.id}
-                        className="flex items-center justify-between rounded-lg border border-[#1b274a]/15 bg-[#f5ebd8] px-3 py-2 font-mono"
-                      >
-                        <span className="truncate font-semibold text-[#1b274a]">{t.name}</span>
-                        <span className="font-bold text-[#1b274a]">
-                          {t.duration_ms !== null ? `${t.duration_ms.toFixed(1)} ms` : "—"}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
             </div>
           </>
         )}
 
-        <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[#1b274a]">
-            Model Pricing Registry (USD per 1M tokens)
-          </h2>
-          <form onSubmit={handleSavePricing} className="mt-3 grid gap-2 sm:grid-cols-5">
-            <select
-              value={provider}
-              onChange={(e) => setProvider(e.target.value)}
-              className="rounded-lg border border-[#1b274a]/20 bg-white px-2.5 py-1.5 text-xs text-[#1b274a]"
+        <section className="panel">
+          <div className="px-5 pb-5 pt-4">
+            <h2 className="text-base font-medium">Model prices</h2>
+            <p className="mt-1 text-sm text-fg-2">USD per million tokens, used to estimate cost</p>
+            <form
+              onSubmit={handleSavePricing}
+              className="mt-5 grid items-end gap-3 text-sm sm:grid-cols-2 lg:grid-cols-[160px_minmax(0,1fr)_160px_160px_auto]"
             >
-              <option value="openai">openai</option>
-              <option value="anthropic">anthropic</option>
-              <option value="gemini">gemini</option>
-              <option value="ollama">ollama</option>
-              <option value="vllm">vllm</option>
-            </select>
-            <input
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              placeholder="Model ID"
-              required
-              className="rounded-lg border border-[#1b274a]/20 bg-white px-2.5 py-1.5 text-xs text-[#1b274a]"
-            />
-            <input
-              type="number"
-              step="0.001"
-              value={inRate}
-              onChange={(e) => setInRate(e.target.value)}
-              placeholder="Input $/1M"
-              className="rounded-lg border border-[#1b274a]/20 bg-white px-2.5 py-1.5 text-xs text-[#1b274a]"
-            />
-            <input
-              type="number"
-              step="0.001"
-              value={outRate}
-              onChange={(e) => setOutRate(e.target.value)}
-              placeholder="Output $/1M"
-              className="rounded-lg border border-[#1b274a]/20 bg-white px-2.5 py-1.5 text-xs text-[#1b274a]"
-            />
-            <button
-              type="submit"
-              className="rounded-lg bg-[#f38c2b] px-3 py-1.5 text-xs font-bold text-[#1b274a] hover:bg-[#df7a1a]"
-            >
-              Save Rate
-            </button>
-          </form>
+              <label>
+                <span className="mb-1.5 block text-fg-2">Provider</span>
+                <select
+                  value={provider}
+                  onChange={(e) => setProvider(e.target.value)}
+                  className="field"
+                >
+                  <option value="openai">openai</option>
+                  <option value="anthropic">anthropic</option>
+                  <option value="gemini">gemini</option>
+                  <option value="ollama">ollama</option>
+                  <option value="vllm">vllm</option>
+                </select>
+              </label>
+              <label>
+                <span className="mb-1.5 block text-fg-2">Model ID</span>
+                <input
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                  placeholder="gpt-4o-mini"
+                  required
+                  className="field"
+                />
+              </label>
+              <label>
+                <span className="mb-1.5 block text-fg-2">Input price</span>
+                <input
+                  type="number"
+                  step="0.001"
+                  min={0}
+                  value={inRate}
+                  onChange={(e) => setInRate(e.target.value)}
+                  className="field tabular-nums"
+                />
+              </label>
+              <label>
+                <span className="mb-1.5 block text-fg-2">Output price</span>
+                <input
+                  type="number"
+                  step="0.001"
+                  min={0}
+                  value={outRate}
+                  onChange={(e) => setOutRate(e.target.value)}
+                  className="field tabular-nums"
+                />
+              </label>
+              <button type="submit" disabled={upsertPricingMut.isPending} className="btn btn-primary">
+                Save price
+              </button>
+            </form>
+            {upsertPricingMut.isError && (
+              <p role="alert" className="mt-3 text-sm text-bad">
+                Could not save the price
+              </p>
+            )}
+          </div>
 
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left font-mono text-xs">
-              <thead className="border-b border-[#1b274a]/15 text-[#1b274a]/70">
+          <div className="overflow-x-auto border-t border-line">
+            <table className="table">
+              <thead>
                 <tr>
-                  <th className="py-2 pr-3">Provider</th>
-                  <th className="py-2 pr-3">Model</th>
-                  <th className="py-2 pr-3">Input / 1M</th>
-                  <th className="py-2">Output / 1M</th>
+                  <th>Provider</th>
+                  <th>Model</th>
+                  <th className="num">Input</th>
+                  <th className="num">Output</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1b274a]/10">
+              <tbody>
                 {pricing?.map((row) => (
                   <tr key={row.id}>
-                    <td className="py-1.5 pr-3 font-bold text-[#f38c2b]">{row.provider}</td>
-                    <td className="py-1.5 pr-3 text-[#1b274a]">{row.model}</td>
-                    <td className="py-1.5 pr-3 text-[#1b274a]/80">
-                      ${row.input_cost_per_1m_usd.toFixed(4)}
-                    </td>
-                    <td className="py-1.5 text-[#1b274a]/80">
-                      ${row.output_cost_per_1m_usd.toFixed(4)}
-                    </td>
+                    <td>{row.provider}</td>
+                    <td className="text-fg!">{row.model}</td>
+                    <td className="num">${row.input_cost_per_1m_usd.toFixed(4)}</td>
+                    <td className="num">${row.output_cost_per_1m_usd.toFixed(4)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       </div>
     </AppShell>
   );
