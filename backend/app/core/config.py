@@ -1,8 +1,9 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 
 class Settings(BaseSettings):
@@ -38,6 +39,22 @@ class Settings(BaseSettings):
     max_payload_bytes: int = 2 * 1024 * 1024  # 2 MiB
     default_retention_days: int = 30
     rate_limit_per_minute: int = 600
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_async_postgres_driver(cls, value: str) -> str:
+        """Accept provider URLs (Neon, Render) as given and adapt them for asyncpg."""
+        url = make_url(value)
+        if url.drivername not in {"postgres", "postgresql", "postgresql+asyncpg"}:
+            return value
+        query = dict(url.query)
+        # libpq-only options that asyncpg rejects as unknown arguments
+        query.pop("channel_binding", None)
+        sslmode = query.pop("sslmode", None)
+        if sslmode is not None:
+            query.setdefault("ssl", sslmode)
+        url = url.set(drivername="postgresql+asyncpg", query=query)
+        return url.render_as_string(hide_password=False)
 
     @property
     def is_sqlite(self) -> bool:
