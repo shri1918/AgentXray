@@ -38,3 +38,6 @@ pnpm-debug.log*
 .DS_Store
 .vscode/
 .idea/
+
+# Local Claude Code skills
+.claude/skills/
