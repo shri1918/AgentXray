@@ -2,14 +2,16 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { AppShell } from "@/components/layout/AppShell";
+import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { apiClient } from "@/services/api";
 import { useAuthStore } from "@/stores/authStore";
 
 export default function SettingsPage() {
   const queryClient = useQueryClient();
   const { user, setUser } = useAuthStore();
-  const [fullName, setFullName] = useState(user?.full_name ?? "");
+  // Null until edited, so the saved name still shows when the session loads after a refresh.
+  const [editedName, setFullName] = useState<string | null>(null);
+  const fullName = editedName ?? user?.full_name ?? "";
   const [newOrgName, setNewOrgName] = useState("");
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
@@ -22,7 +24,7 @@ export default function SettingsPage() {
     mutationFn: apiClient.updateMe,
     onSuccess: (updated) => {
       setUser(updated);
-      setSavedMsg("Profile saved.");
+      setSavedMsg("Saved");
       setTimeout(() => setSavedMsg(null), 2000);
     },
   });
@@ -49,77 +51,75 @@ export default function SettingsPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-5 shadow-sm">
-          <h1 className="text-sm font-bold text-[#1b274a]">Account Settings</h1>
-          <form onSubmit={handleProfileSubmit} className="mt-4 space-y-3">
+      <PageHeader title="Settings" />
+
+      <div className="panel divide-y divide-line">
+        <section className="grid gap-x-8 gap-y-6 p-5 lg:grid-cols-12 lg:p-8">
+          <div className="lg:col-span-4">
+            <h2 className="text-base font-medium">Account</h2>
+            <p className="mt-1 text-sm text-fg-2">Your name as other members see it</p>
+          </div>
+          <form onSubmit={handleProfileSubmit} className="max-w-[560px] space-y-5 text-sm lg:col-span-8">
             <div>
-              <label className="block text-xs font-semibold text-[#1b274a]/70">Email</label>
-              <input
-                disabled
-                value={user?.email ?? ""}
-                className="mt-1 w-full rounded-lg border border-[#1b274a]/15 bg-[#e7d7ba]/60 px-3 py-1.5 font-mono text-xs text-[#1b274a]/70"
-              />
+              <label htmlFor="profileEmail" className="mb-1.5 block text-fg-2">
+                Email
+              </label>
+              <input id="profileEmail" disabled value={user?.email ?? ""} className="field" />
             </div>
             <div>
-              <label htmlFor="profileName" className="block text-xs font-semibold text-[#1b274a]">
-                Full Name
+              <label htmlFor="profileName" className="mb-1.5 block text-fg-2">
+                Full name
               </label>
               <input
                 id="profileName"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#1b274a]/20 bg-white px-3 py-1.5 text-xs text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
+                className="field"
               />
             </div>
-            <div className="flex items-center gap-3">
-              <button
-                type="submit"
-                className="rounded-lg bg-[#f38c2b] px-3 py-1.5 text-xs font-bold text-[#1b274a] hover:bg-[#df7a1a]"
-              >
-                Update Profile
+            <div className="flex items-center gap-4">
+              <button type="submit" disabled={updateProfileMut.isPending} className="btn btn-primary">
+                Save name
               </button>
-              {savedMsg && <span className="text-xs font-semibold text-emerald-700">{savedMsg}</span>}
+              <span role="status" className="text-good">
+                {savedMsg}
+              </span>
             </div>
           </form>
-        </div>
+        </section>
 
-        <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-[#1b274a]">Organizations</h2>
-          <form onSubmit={handleCreateOrg} className="mt-3 flex gap-2">
-            <input
-              value={newOrgName}
-              onChange={(e) => setNewOrgName(e.target.value)}
-              placeholder="New organization name"
-              className="flex-1 rounded-lg border border-[#1b274a]/20 bg-white px-3 py-1.5 text-xs text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="rounded-lg bg-[#f38c2b] px-3 py-1.5 text-xs font-bold text-[#1b274a] hover:bg-[#df7a1a]"
-            >
-              Create Org
-            </button>
-          </form>
-
-          <div className="mt-4 space-y-2">
-            {orgs?.map((org) => (
-              <div
-                key={org.id}
-                className="flex items-center justify-between rounded-lg border border-[#1b274a]/15 bg-[#f5ebd8] px-3 py-2 text-xs"
-              >
-                <div>
-                  <span className="font-bold text-[#1b274a]">{org.name}</span>
-                  <span className="ml-2 font-mono text-[11px] text-[#1b274a]/65">
-                    /{org.slug}
-                  </span>
-                </div>
-                <span className="rounded bg-[#1b274a] px-2 py-0.5 font-mono text-[11px] font-bold uppercase text-[#f38c2b]">
-                  {org.role}
-                </span>
-              </div>
-            ))}
+        <section className="grid gap-x-8 gap-y-6 p-5 lg:grid-cols-12 lg:p-8">
+          <div className="lg:col-span-4">
+            <h2 className="text-base font-medium">Organizations</h2>
+            <p className="mt-1 text-sm text-fg-2">Projects and members belong to an organization</p>
           </div>
-        </div>
+          <div className="max-w-[560px] text-sm lg:col-span-8">
+            <ul className="border-b border-line">
+              {orgs?.map((org) => (
+                <li
+                  key={org.id}
+                  className="flex h-11 items-center gap-3 border-t border-line first:border-t-0"
+                >
+                  <span className="truncate">{org.name}</span>
+                  <span className="truncate font-mono text-xs text-fg-3">{org.slug}</span>
+                  <span className="ml-auto text-fg-2">{org.role}</span>
+                </li>
+              ))}
+            </ul>
+            <form onSubmit={handleCreateOrg} className="mt-5 flex gap-2">
+              <input
+                value={newOrgName}
+                onChange={(e) => setNewOrgName(e.target.value)}
+                placeholder="New organization name"
+                aria-label="New organization name"
+                className="field"
+              />
+              <button type="submit" disabled={createOrgMut.isPending} className="btn btn-secondary">
+                Create organization
+              </button>
+            </form>
+          </div>
+        </section>
       </div>
     </AppShell>
   );

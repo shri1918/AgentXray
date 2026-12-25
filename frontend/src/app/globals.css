@@ -1,31 +1,344 @@
 @import "tailwindcss";
 
-:root {
-  --ax-bg-sandal: #e7d7ba;
-  --ax-bg-surface: #f5ebd8;
-  --ax-bg-card: #fbf6ec;
-  --ax-navy: #1b274a;
-  --ax-navy-muted: #435275;
-  --ax-orange: #f38c2b;
-  --ax-orange-hover: #df7a1a;
+/*
+ * Two surfaces, one system.
+ *   .film  the public site, sign-in, code blocks and run timelines (dark, blue-black)
+ *   .desk  the signed-in app (light, neutral grey)
+ * Components only use the role tokens below, so a .film island works inside .desk.
+ * Orange (--examined) marks the one thing being examined and nothing else.
+ */
+.film {
+  --page: #0a0d14;
+  --sunken: #07090f;
+  --card: #0f131c;
+  --raised: #1a1f2b;
+  --fg: #e9edf4;
+  --fg-2: #a6aebe;
+  --fg-3: #7f889b;
+  --line: rgb(233 237 244 / 0.1);
+  --line-strong: rgb(233 237 244 / 0.2);
+  --action: #e9edf4;
+  --action-hover: #ffffff;
+  --on-action: #0a0d14;
+  --examined: #f38c2b;
+  --examined-text: #f59d49;
+  --examined-wash: rgb(243 140 43 / 0.1);
+  --good: #4cc38a;
+  --bad: #f0686c;
+  --bad-wash: rgb(240 104 108 / 0.1);
+  --exposure: #cfdcf0;
+  color-scheme: dark;
+}
+
+.desk {
+  --page: #f6f6f7;
+  --sunken: #f0f0f2;
+  --card: #ffffff;
+  --raised: #ebebee;
+  --fg: #17191e;
+  --fg-2: #4e525b;
+  --fg-3: #636771;
+  --line: rgb(23 25 30 / 0.1);
+  --line-strong: rgb(23 25 30 / 0.2);
+  --action: #1b274a;
+  --action-hover: #2a3a68;
+  --on-action: #ffffff;
+  --examined: #f38c2b;
+  --examined-text: #a14b05;
+  --examined-wash: rgb(243 140 43 / 0.1);
+  --good: #15803d;
+  --bad: #c81e1e;
+  --bad-wash: rgb(200 30 30 / 0.06);
+  --exposure: #1b274a;
+  color-scheme: light;
 }
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, Menlo, Consolas, monospace;
+
+  --color-page: var(--page);
+  --color-sunken: var(--sunken);
+  --color-card: var(--card);
+  --color-raised: var(--raised);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-examined: var(--examined);
+  --color-examined-text: var(--examined-text);
+  --color-examined-wash: var(--examined-wash);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-bad-wash: var(--bad-wash);
+  --color-exposure: var(--exposure);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html {
-  scroll-behavior: smooth;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 80px;
+  }
+
+  * {
+    border-color: var(--line);
+  }
+
+  .film,
+  .desk {
+    background-color: var(--page);
+    color: var(--fg);
+  }
+
+  ::selection {
+    background-color: rgb(243 140 43 / 0.3);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--examined);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--action);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
-body {
-  background-color: var(--ax-bg-sandal);
-  color: var(--ax-navy);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+@layer components {
+  /* The page grid. Every page hangs off the same 12 columns. */
+  .sheet {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 1344px;
+    padding-inline: 20px;
+  }
+
+  @media (min-width: 640px) {
+    .sheet {
+      padding-inline: 32px;
+    }
+  }
+
+  /* A ruled panel: cells inside are divided by hairlines, not gaps. */
+  .panel {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background-color: var(--card);
+    background-clip: padding-box;
+  }
+
+  .btn {
+    display: inline-flex;
+    height: 36px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    padding-inline: 16px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition-property: color, background-color, border-color, transform;
+    transition-duration: 150ms;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .btn-lg {
+    height: 48px;
+    padding-inline: 20px;
+    font-size: 15px;
+  }
+
+  .btn-primary {
+    background-color: var(--action);
+    color: var(--on-action);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--action-hover);
+  }
+
+  .btn-secondary {
+    border-color: var(--line-strong);
+    background-color: var(--card);
+    color: var(--fg);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--raised);
+  }
+
+  .btn-danger {
+    border-color: var(--line-strong);
+    background-color: var(--card);
+    color: var(--bad);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background-color: var(--bad-wash);
+  }
+
+  .field {
+    height: 36px;
+    width: 100%;
+    min-width: 0;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background-color: var(--card);
+    padding-inline: 12px;
+    font-size: 14px;
+    color: var(--fg);
+    transition: border-color 150ms;
+  }
+
+  .field::placeholder {
+    color: var(--fg-3);
+  }
+
+  .field:hover:not(:disabled) {
+    border-color: var(--fg-3);
+  }
+
+  .field:focus-visible {
+    outline-offset: 0;
+  }
+
+  .field:disabled {
+    background-color: var(--sunken);
+    color: var(--fg-2);
+  }
+
+  .field-lg {
+    height: 44px;
+    font-size: 15px;
+  }
+
+  select.field {
+    appearance: none;
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237a7e88' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 8px center;
+    background-repeat: no-repeat;
+  }
+
+  .link {
+    color: var(--fg);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 150ms;
+  }
+
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .code-inline {
+    border-radius: 4px;
+    background-color: var(--raised);
+    padding: 2px 4px;
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.9em;
+  }
+
+  /* One table style: header, rows, hover and numeric columns. */
+  .table {
+    width: 100%;
+    text-align: left;
+    font-size: 14px;
+  }
+
+  .table th {
+    height: 40px;
+    padding-inline: 20px;
+    font-size: 13px;
+    font-weight: 400;
+    white-space: nowrap;
+    color: var(--fg-3);
+  }
+
+  .table td {
+    height: 44px;
+    border-top: 1px solid var(--line);
+    padding-inline: 20px;
+    white-space: nowrap;
+    color: var(--fg-2);
+  }
+
+  .table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .table tbody tr {
+    transition: background-color 120ms;
+  }
+
+  .table tbody tr:hover {
+    background-color: var(--sunken);
+  }
 }
 
-.ax-dot-grid {
-  background-image: radial-gradient(rgba(27, 39, 74, 0.14) 1px, transparent 1px);
-  background-size: 22px 22px;
+/* The single entrance: a short fade and rise. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.enter {
+  animation: rise 400ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Spans still running are live, so their marker may breathe. */
+@keyframes live {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.live {
+  animation: live 1.6s ease-in-out infinite;
 }

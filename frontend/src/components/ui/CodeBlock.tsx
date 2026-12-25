@@ -3,6 +3,8 @@
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 
+const COMMENT = /^\s*(#|\/\/)/;
+
 export function CodeBlock({
   code,
   title,
@@ -25,40 +27,38 @@ export function CodeBlock({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#1b274a]/20 bg-[#1b274a] shadow-sm">
+    <div className="film min-w-0 overflow-hidden rounded-xl border border-line bg-card">
       {(title || language) && (
-        <div className="flex items-center justify-between border-b border-white/10 bg-[#141e3b] px-3.5 py-2">
-          <div className="flex items-center gap-2">
-            {title && (
-              <span className="text-xs font-medium text-[#f5ebd8]">{title}</span>
-            )}
-            {language && (
-              <span className="rounded bg-[#f38c2b] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#1b274a]">
-                {language}
-              </span>
-            )}
-          </div>
+        <div className="flex h-11 items-center gap-3 border-b border-line pl-5 pr-2">
+          <span className="min-w-0 flex-1 truncate text-[13px] text-fg-2">
+            {title ?? language}
+          </span>
+          {title && language && (
+            <span className="font-mono text-xs text-fg-3">{language}</span>
+          )}
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1 rounded border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-[#e7d7ba] transition hover:border-[#f38c2b] hover:text-[#f38c2b]"
+            className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] text-fg-2 transition-colors hover:bg-raised hover:text-fg"
           >
             {copied ? (
-              <>
-                <Check className="h-3 w-3 text-[#f38c2b]" />
-                Copied
-              </>
+              <Check className="size-4" strokeWidth={1.5} />
             ) : (
-              <>
-                <Copy className="h-3 w-3" />
-                Copy
-              </>
+              <Copy className="size-4" strokeWidth={1.5} />
             )}
+            {copied ? "Copied" : "Copy"}
           </button>
         </div>
       )}
-      <pre className="overflow-x-auto p-3.5 font-mono text-[11.5px] leading-relaxed text-[#f5ebd8]">
-        <code>{code}</code>
+      <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-5 text-fg">
+        <code>
+          {code.split("\n").map((line, i) => (
+            <span key={i} className={COMMENT.test(line) ? "text-fg-3" : undefined}>
+              {i > 0 && "\n"}
+              {line}
+            </span>
+          ))}
+        </code>
       </pre>
     </div>
   );

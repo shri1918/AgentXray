@@ -1,9 +1,9 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, Key, Plus, Trash2 } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { AppShell } from "@/components/layout/AppShell";
+import { AppShell, PageHeader } from "@/components/layout/AppShell";
 import { StatusBadge } from "@/components/layout/StatusBadge";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import { apiClient, getApiBaseUrl } from "@/services/api";
@@ -120,10 +120,10 @@ export default function ProjectsPage() {
     try {
       const health = await apiClient.getReadiness();
       setConnectionOk(
-        `Connected (${health.service} v${health.version}, DB: ${health.storage_backend})`,
+        `Connected to ${health.service} ${health.version} on ${health.storage_backend}`,
       );
     } catch {
-      setConnectionOk("Connection test failed — check backend URL.");
+      setConnectionOk("No answer. Check the backend URL");
     }
   };
 
@@ -132,257 +132,239 @@ export default function ProjectsPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6">
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="space-y-4 rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm lg:col-span-5">
-            <h1 className="text-sm font-bold text-[#1b274a]">Projects</h1>
-            <form onSubmit={handleCreateProject} className="space-y-2.5">
-              <input
-                value={newProjectName}
-                onChange={(e) => setNewProjectName(e.target.value)}
-                placeholder="New project name (e.g. Support Agent)"
-                required
-                className="w-full rounded-lg border border-[#1b274a]/20 bg-white px-3 py-1.5 text-xs text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
-              />
-              <input
-                value={newProjectDesc}
-                onChange={(e) => setNewProjectDesc(e.target.value)}
-                placeholder="Optional description"
-                className="w-full rounded-lg border border-[#1b274a]/20 bg-white px-3 py-1.5 text-xs text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={createProjectMut.isPending || !orgs?.length}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#f38c2b] px-3 py-1.5 text-xs font-bold text-[#1b274a] hover:bg-[#df7a1a] disabled:opacity-50"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Create Project
-              </button>
-            </form>
+      <PageHeader title="Projects" detail="Each project keeps its own traces and API keys" />
 
-            <div className="space-y-1.5 pt-2">
-              {projects?.map((p) => (
-                <div
-                  key={p.id}
-                  onClick={() => setSelectedProjectId(p.id)}
-                  className={`cursor-pointer rounded-lg border p-3 transition ${
-                    activeProject?.id === p.id
-                      ? "border-[#f38c2b] bg-[#f38c2b]/15"
-                      : "border-[#1b274a]/15 bg-[#f5ebd8]/70 hover:border-[#f38c2b]/60"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#1b274a]">
-                      {p.name}
+      <div className="panel grid gap-px bg-line! lg:grid-cols-12">
+        <section aria-label="All projects" className="min-w-0 bg-card lg:col-span-4">
+          <ul>
+            {projects?.map((p) => {
+              const active = activeProject?.id === p.id;
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedProjectId(p.id)}
+                    className={`block w-full border-b border-line px-5 py-4 text-left transition-colors focus-visible:-outline-offset-2 ${
+                      active ? "bg-raised" : "hover:bg-sunken"
+                    }`}
+                  >
+                    <span className="flex items-baseline justify-between gap-4">
+                      <span className="truncate text-[15px]">{p.name}</span>
+                      <span className="truncate font-mono text-xs text-fg-3">{p.slug}</span>
                     </span>
-                    <span className="font-mono text-[10px] text-[#1b274a]/65">
-                      {p.slug}
-                    </span>
+                    {p.description && (
+                      <span className="mt-1 block text-sm text-fg-2">{p.description}</span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <form onSubmit={handleCreateProject} className="space-y-3 p-5">
+            <h2 className="text-base font-medium">New project</h2>
+            <input
+              value={newProjectName}
+              onChange={(e) => setNewProjectName(e.target.value)}
+              placeholder="Name, like Support agent"
+              aria-label="Project name"
+              required
+              className="field"
+            />
+            <input
+              value={newProjectDesc}
+              onChange={(e) => setNewProjectDesc(e.target.value)}
+              placeholder="Description, optional"
+              aria-label="Project description"
+              className="field"
+            />
+            <button
+              type="submit"
+              disabled={createProjectMut.isPending || !orgs?.length}
+              className="btn btn-primary"
+            >
+              Create project
+            </button>
+          </form>
+        </section>
+
+        <div className="min-w-0 bg-card lg:col-span-8">
+          {!activeProject ? (
+            <p className="px-5 py-12 text-sm text-fg-2 sm:px-8">
+              Create a project to get an API key and setup snippets
+            </p>
+          ) : (
+            <div className="divide-y divide-line">
+              <section className="p-5 sm:p-8">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <h2 className="text-xl font-medium leading-7">{activeProject.name}</h2>
+                    <p className="mt-1 truncate font-mono text-xs text-fg-3">{activeProject.id}</p>
                   </div>
-                  {p.description && (
-                    <p className="mt-1 text-[11px] text-[#1b274a]/75">{p.description}</p>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-5 lg:col-span-7">
-            {!activeProject ? (
-              <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-8 text-center text-xs text-[#1b274a]/70">
-                Create a project to generate API keys and view developer onboarding instructions.
-              </div>
-            ) : (
-              <>
-                <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h2 className="text-sm font-bold text-[#1b274a]">
-                        {activeProject.name} — Settings &amp; Privacy
-                      </h2>
-                      <div className="font-mono text-[11px] text-[#1b274a]/65">
-                        Project ID: {activeProject.id}
-                      </div>
-                    </div>
-                    {confirmDeleteId === activeProject.id ? (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => deleteProjectMut.mutate(activeProject.id)}
-                          className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-500"
-                        >
-                          Confirm Delete
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-lg border border-[#1b274a]/25 px-2.5 py-1 text-xs font-semibold text-[#1b274a]"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    ) : (
+                  {confirmDeleteId === activeProject.id ? (
+                    <div className="flex gap-2">
                       <button
                         type="button"
-                        onClick={() => setConfirmDeleteId(activeProject.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-600/35 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                        onClick={() => deleteProjectMut.mutate(activeProject.id)}
+                        className="btn btn-danger"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Delete Project
+                        Delete with all traces
                       </button>
-                    )}
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap gap-4 text-xs font-medium text-[#1b274a]">
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={activeProject.capture_prompts}
-                        onChange={(e) =>
-                          toggleCaptureMut.mutate({
-                            projectId: activeProject.id,
-                            capture_prompts: e.target.checked,
-                          })
-                        }
-                      />
-                      Capture full prompts &amp; responses
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={activeProject.redact_sensitive}
-                        onChange={(e) =>
-                          toggleCaptureMut.mutate({
-                            projectId: activeProject.id,
-                            redact_sensitive: e.target.checked,
-                          })
-                        }
-                      />
-                      Auto-redact API keys &amp; bearer tokens
-                    </label>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm">
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#1b274a]">
-                    <Key className="h-4 w-4 text-[#f38c2b]" />
-                    Project API Keys
-                  </div>
-
-                  <div className="mt-3 flex gap-2">
-                    <input
-                      value={newKeyName}
-                      onChange={(e) => setNewKeyName(e.target.value)}
-                      placeholder="Key label"
-                      className="flex-1 rounded-lg border border-[#1b274a]/20 bg-white px-3 py-1.5 text-xs text-[#1b274a] focus:border-[#f38c2b] focus:outline-none"
-                    />
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="btn btn-secondary"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
                     <button
                       type="button"
-                      onClick={() =>
-                        createKeyMut.mutate({
+                      onClick={() => setConfirmDeleteId(activeProject.id)}
+                      className="btn btn-danger"
+                    >
+                      Delete project
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-6 space-y-3 text-sm">
+                  <label className="flex items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={activeProject.capture_prompts}
+                      onChange={(e) =>
+                        toggleCaptureMut.mutate({
                           projectId: activeProject.id,
-                          name: newKeyName || "default-key",
+                          capture_prompts: e.target.checked,
                         })
                       }
-                      className="rounded-lg bg-[#f38c2b] px-3 py-1.5 text-xs font-bold text-[#1b274a] hover:bg-[#df7a1a]"
-                    >
-                      Generate Key
-                    </button>
-                  </div>
+                    />
+                    Record full prompts and responses
+                  </label>
+                  <label className="flex items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={activeProject.redact_sensitive}
+                      onChange={(e) =>
+                        toggleCaptureMut.mutate({
+                          projectId: activeProject.id,
+                          redact_sensitive: e.target.checked,
+                        })
+                      }
+                    />
+                    Redact API keys and bearer tokens
+                  </label>
+                </div>
+              </section>
 
-                  {createdRawKey && (
-                    <div className="mt-3 rounded-xl border border-[#f38c2b]/50 bg-[#f38c2b]/15 p-3 text-xs">
-                      <div className="font-bold text-[#1b274a]">
-                        Copy your new API key now (shown once):
-                      </div>
-                      <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-[#1b274a] px-2.5 py-1.5 font-mono text-[11px] text-[#f38c2b]">
-                        <span className="truncate">{createdRawKey}</span>
-                        <button
-                          type="button"
-                          onClick={() => copyText("raw-key", createdRawKey)}
-                          className="text-[#f5ebd8] hover:text-[#f38c2b]"
-                        >
-                          {copiedId === "raw-key" ? (
-                            <Check className="h-3.5 w-3.5 text-[#f38c2b]" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="mt-3 space-y-1.5">
-                    {apiKeys?.map((k) => (
-                      <div
-                        key={k.id}
-                        className="flex items-center justify-between rounded-lg border border-[#1b274a]/15 bg-[#f5ebd8]/70 px-3 py-2 text-xs"
+              <section className="p-5 sm:p-8">
+                <h2 className="text-base font-medium">API keys</h2>
+                {createdRawKey && (
+                  <div className="mt-4 rounded-lg border border-examined bg-examined-wash p-4 text-sm">
+                    <p>Copy this key now. It is only shown once.</p>
+                    <div className="mt-2 flex items-center gap-3">
+                      <code className="min-w-0 flex-1 truncate font-mono text-[13px]">
+                        {createdRawKey}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={() => copyText("raw-key", createdRawKey)}
+                        className="btn btn-secondary"
                       >
-                        <div>
-                          <span className="font-bold text-[#1b274a]">{k.name}</span>
-                          <span className="ml-2 font-mono text-[11px] text-[#1b274a]/70">
-                            {k.key_prefix}••••••••
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {k.revoked_at ? (
-                            <StatusBadge variant="degraded">Revoked</StatusBadge>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                revokeKeyMut.mutate({
-                                  projectId: activeProject.id,
-                                  keyId: k.id,
-                                })
-                              }
-                              className="text-xs font-semibold text-rose-700 hover:underline"
-                            >
-                              Revoke
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+                        {copiedId === "raw-key" ? (
+                          <Check className="size-4" strokeWidth={1.5} />
+                        ) : (
+                          <Copy className="size-4" strokeWidth={1.5} />
+                        )}
+                        {copiedId === "raw-key" ? "Copied" : "Copy"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <ul className="mt-4 border-b border-line text-sm">
+                  {apiKeys?.map((k) => (
+                    <li key={k.id} className="flex h-11 items-center gap-4 border-t border-line">
+                      <span className="w-32 truncate sm:w-48">{k.name}</span>
+                      <span className="min-w-0 truncate font-mono text-[13px] text-fg-2">
+                        {k.key_prefix}…
+                      </span>
+                      <span className="ml-auto">
+                        {k.revoked_at ? (
+                          <StatusBadge variant="neutral">Revoked</StatusBadge>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              revokeKeyMut.mutate({ projectId: activeProject.id, keyId: k.id })
+                            }
+                            className="rounded text-bad underline-offset-4 hover:underline"
+                          >
+                            Revoke
+                          </button>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-5 flex max-w-[480px] gap-2">
+                  <input
+                    value={newKeyName}
+                    onChange={(e) => setNewKeyName(e.target.value)}
+                    placeholder="Key name"
+                    aria-label="Key name"
+                    className="field"
+                  />
+                  <button
+                    type="button"
+                    disabled={createKeyMut.isPending}
+                    onClick={() =>
+                      createKeyMut.mutate({
+                        projectId: activeProject.id,
+                        name: newKeyName || "default-key",
+                      })
+                    }
+                    className="btn btn-primary"
+                  >
+                    Create key
+                  </button>
+                </div>
+              </section>
+
+              <section className="p-5 sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <h2 className="text-base font-medium">Connect your app</h2>
+                  <div className="flex items-center gap-4 text-sm">
+                    <span role="status" className="text-fg-2">
+                      {connectionOk}
+                    </span>
+                    <button type="button" onClick={runConnectionTest} className="btn btn-secondary">
+                      Test connection
+                    </button>
                   </div>
                 </div>
 
-                <div className="space-y-3 rounded-xl border border-[#1b274a]/15 bg-[#fbf6ec] p-4 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-[#1b274a]">
-                      Developer Onboarding &amp; Integration
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={runConnectionTest}
-                      className="rounded-lg border border-[#f38c2b] bg-[#f38c2b]/20 px-2.5 py-1 text-xs font-bold text-[#1b274a] hover:bg-[#f38c2b]"
-                    >
-                      Test Connection
-                    </button>
-                  </div>
-                  {connectionOk && (
-                    <div className="rounded-lg border border-emerald-700/30 bg-emerald-50 px-3 py-2 font-mono text-[11px] font-semibold text-[#1b274a]">
-                      {connectionOk}
-                    </div>
-                  )}
-
-                  <div className="space-y-3 text-xs">
-                    <CodeBlock
-                      title="1. Application & SDK Environment Variables"
-                      language="env"
-                      code={`# Consumed by your OpenAI / LLM application:
+                <div className="mt-5 space-y-4">
+                  <CodeBlock
+                    title="1. Environment variables"
+                    language="env"
+                    code={`# Consumed by your OpenAI / LLM application:
 OPENAI_API_KEY=your_openai_api_key
 OPENAI_BASE_URL=${apiBase}/v1
 
 # Consumed by AgentXray proxy header & Python SDK:
 AGENTXRAY_API_KEY=${displayKey}
 AGENTXRAY_PROJECT_ID=${activeProject.id}`}
-                    />
+                  />
 
-                    <CodeBlock
-                      title="2. OpenAI / Ollama / vLLM Python Example"
-                      language="python"
-                      code={`from openai import OpenAI
+                  <CodeBlock
+                    title="2. Python example for OpenAI, Ollama or vLLM"
+                    language="python"
+                    code={`from openai import OpenAI
 from agentxray import AgentXray
 
 ax = AgentXray(api_key="${displayKey}", endpoint="${apiBase}")
@@ -395,27 +377,21 @@ with ax.trace("customer-question"):
         model="gpt-4o-mini",
         messages=[{"role": "user", "content": f"Context: {docs}"}],
     )`}
-                    />
-
-                    <div className="font-bold text-[#1b274a]">
-                      3. Configured Upstream Provider Endpoints
-                    </div>
-                    <div className="grid gap-1.5 sm:grid-cols-2">
-                      {providers?.map((prov) => (
-                        <div
-                          key={prov.id}
-                          className="rounded-lg border border-[#1b274a]/15 bg-[#f5ebd8] px-2.5 py-1.5 font-mono text-[11px]"
-                        >
-                          <span className="font-bold text-[#f38c2b]">{prov.provider}:</span>{" "}
-                          <span className="text-[#1b274a]/80">{prov.base_url}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  />
                 </div>
-              </>
-            )}
-          </div>
+
+                <h3 className="mt-8 text-sm text-fg-2">Where each provider is forwarded to</h3>
+                <dl className="mt-2 border-b border-line text-sm">
+                  {providers?.map((prov) => (
+                    <div key={prov.id} className="flex h-10 items-center gap-4 border-t border-line">
+                      <dt className="w-24 shrink-0">{prov.provider}</dt>
+                      <dd className="truncate font-mono text-[13px] text-fg-2">{prov.base_url}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            </div>
+          )}
         </div>
       </div>
     </AppShell>

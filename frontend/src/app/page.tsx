@@ -1,81 +1,106 @@
 "use client";
 
-import {
-  Activity,
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  Coins,
-  Cpu,
-  GitBranch,
-  Layers,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
-import Image from "next/image";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { StatusBadge } from "@/components/layout/StatusBadge";
-import { BrandLogo, BrandMark } from "@/components/ui/BrandLogo";
+import { RunFilm } from "@/components/run/RunFilm";
+import { formatMs } from "@/components/run/runSpans";
+import { SAMPLE_RUN, SAMPLE_STEPS } from "@/components/run/sampleRun";
+import { GpuReadout, StreamDiagram } from "@/components/site/LandingFigures";
+import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { CodeBlock } from "@/components/ui/CodeBlock";
-import { useHealth } from "@/hooks/useHealth";
 import { getApiBaseUrl } from "@/services/api";
 import { useAuthStore } from "@/stores/authStore";
 
+// Plays only in the browser. The placeholder holds its height, so the page does not jump.
+const RunFlow = dynamic(() => import("@/components/run/RunFlow").then((m) => m.RunFlow), {
+  ssr: false,
+  loading: () => <div className="h-[598px] sm:h-[542px]" />,
+});
+
 type PreviewTab = "openai" | "sdk" | "anthropic" | "ollama";
 
-const MODEL_ECOSYSTEM = [
+const MODELS = [
   {
     provider: "OpenAI",
-    tag: "Cloud API",
-    models: ["gpt-4o", "gpt-4.1", "gpt-4o-mini"],
-    endpoint: "POST /v1/chat/completions",
-    summary: "Zero-buffer SSE streaming, incremental tool_calls capture, and cached-token pricing.",
+    models: "gpt-4o, gpt-4.1, gpt-4o-mini",
+    connect: "POST /v1/chat/completions",
+    records: "Streamed tokens, tool calls as they build up, cached-token pricing",
   },
   {
     provider: "Anthropic",
-    tag: "Messages API",
-    models: ["claude-sonnet-4", "claude-3-5-sonnet", "haiku"],
-    endpoint: "POST /v1/messages",
-    summary: "Dedicated Anthropic adapter parsing tool_use JSON deltas and cache_read tokens.",
+    models: "claude-sonnet-4, claude-3-5-sonnet, haiku",
+    connect: "POST /v1/messages",
+    records: "tool_use deltas and cache_read tokens, through its own adapter",
   },
   {
     provider: "Google Gemini",
-    tag: "OpenAI-Compat",
-    models: ["gemini-2.5-flash", "gemini-2.5-pro"],
-    endpoint: "X-AgentXray-Provider: gemini",
-    summary: "Drop-in proxy telemetry with measured TTFT and USD/INR token cost attribution.",
+    models: "gemini-2.5-flash, gemini-2.5-pro",
+    connect: "X-AgentXray-Provider: gemini",
+    records: "Time to first token, cost in USD and INR",
   },
   {
     provider: "Ollama",
-    tag: "100% Local",
-    models: ["llama3.2", "qwen2.5", "mistral"],
-    endpoint: "X-AgentXray-Provider: ollama",
-    summary: "Zero paid API keys required. Correlate local inference speed with GPU VRAM telemetry.",
+    models: "llama3.2, qwen2.5, mistral",
+    connect: "X-AgentXray-Provider: ollama",
+    records: "Local inference speed next to GPU memory, with no paid API key",
   },
   {
     provider: "vLLM",
-    tag: "Self-Hosted",
-    models: ["Any HF / OpenAI weight"],
-    endpoint: "X-AgentXray-Provider: vllm",
-    summary: "Measure tokens/sec throughput and custom cluster latency on your own hardware.",
+    models: "Any Hugging Face or OpenAI weights",
+    connect: "X-AgentXray-Provider: vllm",
+    records: "Tokens per second and latency on your own hardware",
   },
   {
-    provider: "Python SDK & OTLP",
-    tag: "RAG & Agents",
-    models: ["Vector DBs", "SQL", "Async Tasks"],
-    endpoint: "POST /v1/spans · /v1/otlp/v1/traces",
-    summary: "Propagate trace context across async tasks and unify internal retrieval with LLM calls.",
+    provider: "Python SDK and OTLP",
+    models: "Vector stores, SQL, async tasks",
+    connect: "POST /v1/spans",
+    records: "The steps a proxy never sees, joined to the LLM calls around them",
   },
 ];
+
+const STEPS = [
+  {
+    title: "Create an account and project",
+    desc: "You get an organization and a project key that starts with ax_live_. Only its SHA-256 hash is stored.",
+  },
+  {
+    title: "Point your app at the proxy, or attach the SDK",
+    desc: "Set OPENAI_BASE_URL to /v1 and send X-AgentXray-Key. For retrieval and SQL steps, wrap them with the Python SDK.",
+  },
+  {
+    title: "Open the run and read it",
+    desc: "Spans arrive over a WebSocket and build the graph as they land. Select one to see its arguments, timing and cost.",
+  },
+];
+
+const FEATURES = [
+  ["Run playback", "Watch a call move between your app, models, tools and databases, one step at a time"],
+  ["Execution graph", "Laid out automatically, with zoom, pan, a minimap and a five-tab span inspector"],
+  ["Live updates that recover", "A WebSocket per project, duplicate events dropped, missed events replayed on reconnect"],
+  ["Access and privacy", "Argon2id passwords, role-based membership, secret redaction, payload limits and audit logs"],
+  ["Token counts you can trust", "Recorded usage is shown as recorded. When a provider sends none, it says unavailable"],
+  ["SQLite or PostgreSQL", "Runs on its own with no containers, or centrally with asyncpg and Alembic"],
+  ["Setup inside the app", "Copy-ready snippets with your key filled in, and a connection test for each project"],
+];
+
+const PREVIEW_TABS: ReadonlyArray<readonly [PreviewTab, string]> = [
+  ["openai", "OpenAI"],
+  ["sdk", "Python SDK"],
+  ["anthropic", "Anthropic Claude"],
+  ["ollama", "Ollama"],
+];
+
+const RUN_LENGTH = Math.max(...SAMPLE_RUN.map((s) => s.start + s.duration));
 
 export default function LandingPage() {
   const router = useRouter();
   const accessToken = useAuthStore((s) => s.accessToken);
-  const { data: health, isLoading } = useHealth();
   const [previewTab, setPreviewTab] = useState<PreviewTab>("openai");
+  const [stepId, setStepId] = useState("d");
   const apiBase = getApiBaseUrl();
+  const step = SAMPLE_RUN.find((s) => s.id === stepId) ?? SAMPLE_RUN[0];
 
   useEffect(() => {
     if (accessToken) {
@@ -85,7 +110,7 @@ export default function LandingPage() {
 
   const previewSnippets: Record<PreviewTab, { title: string; code: string }> = {
     openai: {
-      title: "Drop-in OpenAI Proxy (Zero Rebuild)",
+      title: "OpenAI through the proxy",
       code: `from openai import OpenAI
 
 client = OpenAI(
@@ -100,7 +125,7 @@ resp = client.chat.completions.create(
 )`,
     },
     sdk: {
-      title: "RAG + Database Span SDK",
+      title: "Retrieval and database steps with the Python SDK",
       code: `from agentxray import AgentXray
 
 ax = AgentXray(api_key="ax_live_your_key", endpoint="${apiBase}")
@@ -112,7 +137,7 @@ with ax.trace("customer-question"):
         order = db.find_order("ORD-101")`,
     },
     anthropic: {
-      title: "Anthropic Claude Messages Proxy",
+      title: "Claude through the Messages proxy",
       code: `import httpx
 
 httpx.post(
@@ -130,7 +155,7 @@ httpx.post(
 )`,
     },
     ollama: {
-      title: "Local Ollama (Zero Paid APIs)",
+      title: "A local Ollama model",
       code: `import httpx
 
 httpx.post(
@@ -148,519 +173,301 @@ httpx.post(
   };
 
   return (
-    <div className="min-h-screen bg-[#e7d7ba] text-[#1b274a]">
-      {/* Sticky Glass Navbar */}
-      <header className="sticky top-0 z-30 border-b border-[#1b274a]/10 bg-[#e7d7ba]/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
-          <div className="flex items-center gap-8">
-            <BrandLogo href="/" showTagline />
-            <nav className="hidden items-center gap-6 text-xs font-semibold text-[#1b274a]/75 md:flex">
-              <a href="#product" className="transition hover:text-[#f38c2b]">
-                Product
-              </a>
-              <a href="#models" className="transition hover:text-[#f38c2b]">
-                Models
-              </a>
-              <a href="#workflow" className="transition hover:text-[#f38c2b]">
-                How It Works
-              </a>
-              <Link href="/docs" className="transition hover:text-[#f38c2b]">
-                Docs
-              </Link>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <StatusBadge
-              variant={
-                isLoading ? "loading" : health?.status === "ok" ? "ok" : "degraded"
-              }
-            >
-              {isLoading
-                ? "Checking API..."
-                : health?.status === "ok"
-                  ? `Backend Online (${health.storage_backend})`
-                  : "Backend Offline"}
-            </StatusBadge>
-            <Link
-              href="/login"
-              className="rounded-xl border border-[#1b274a]/20 bg-[#fbf6ec] px-3.5 py-1.5 text-xs font-semibold text-[#1b274a] shadow-xs transition hover:border-[#f38c2b]"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/register"
-              className="rounded-xl bg-[#f38c2b] px-4 py-1.5 text-xs font-bold text-[#1b274a] shadow-sm transition hover:bg-[#df7a1a]"
-            >
-              Start Free
-            </Link>
-          </div>
-        </div>
-      </header>
+    <div className="film min-h-screen">
+      <SiteHeader />
 
       <main>
-        {/* Hero Band with Architectural Dot Grid */}
-        <section className="ax-dot-grid border-b border-[#1b274a]/10">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-14 lg:grid-cols-12 lg:py-20">
-            <div className="space-y-6 lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#f38c2b]/45 bg-[#fbf6ec] px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#1b274a] shadow-xs">
-                <Sparkles className="h-3.5 w-3.5 text-[#f38c2b]" />
-                Chrome DevTools for AI Applications
-              </div>
-
-              <h1 className="text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] text-[#1b274a] sm:text-5xl">
-                See inside every LLM call, RAG query, tool call &amp; GPU cycle.
-              </h1>
-
-              <p className="max-w-xl text-[15px] leading-relaxed text-[#1b274a]/80">
-                AgentXray is an open-source, local-first visual observability platform for AI engineers. Redirect your existing LLM SDK traffic or attach our Python SDK to watch live execution graphs, debug tool payloads, and track real token costs—without rebuilding your app.
+        {/* Hero: the statement, then one run playing */}
+        <section>
+          <div className="sheet enter grid gap-x-8 gap-y-8 pb-12 pt-14 lg:grid-cols-12 lg:items-end lg:pt-16">
+            <h1 className="text-balance text-[40px] font-medium leading-[1.05] tracking-[-0.02em] sm:text-[56px] lg:col-span-8 lg:text-[72px] lg:tracking-[-0.03em]">
+              See which step made your agent slow
+            </h1>
+            <div className="lg:col-span-4">
+              <p className="text-[17px] leading-7 text-fg-2">
+                AgentXray records every LLM call, retrieval and tool call in your app, then plays the
+                run back so you can watch where the time went. It is open source and runs on your
+                own machine.
               </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  href="/register"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#f38c2b] px-5 py-3 text-sm font-bold text-[#1b274a] shadow-[0_10px_24px_-8px_rgba(243,140,43,0.65)] transition hover:-translate-y-0.5 hover:bg-[#df7a1a]"
-                >
-                  Create Free Account &amp; Project
-                  <ArrowRight className="h-4 w-4" />
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/register" className="btn btn-lg btn-primary">
+                  Create account
                 </Link>
-                <Link
-                  href="/docs"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#1b274a]/20 bg-[#fbf6ec] px-5 py-3 text-sm font-bold text-[#1b274a] shadow-xs transition hover:-translate-y-0.5 hover:border-[#f38c2b]"
-                >
-                  <BookOpen className="h-4 w-4 text-[#f38c2b]" />
-                  Read Setup Docs
+                <Link href="/docs" className="btn btn-lg btn-secondary">
+                  Read the setup docs
                 </Link>
-              </div>
-
-              <div className="flex flex-wrap gap-2 pt-2 text-xs font-semibold text-[#1b274a]/85">
-                {[
-                  "MIT Open Source",
-                  "Zero Paid Cloud",
-                  "Local SQLite Ready",
-                  "Zero-Buffer SSE",
-                ].map((badge) => (
-                  <span
-                    key={badge}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#1b274a]/15 bg-[#fbf6ec]/90 px-3 py-1 shadow-2xs"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#f38c2b]" />
-                    {badge}
-                  </span>
-                ))}
               </div>
             </div>
+          </div>
 
-            <div className="lg:col-span-6">
-              <div className="relative rounded-3xl border border-[#1b274a]/15 bg-[#fbf6ec] p-3.5 shadow-[0_24px_60px_-20px_rgba(27,39,74,0.28)]">
-                <div className="overflow-hidden rounded-2xl border border-[#1b274a]/10 bg-[#e7d7ba]">
-                  <Image
-                    src="/images/hero-observability.jpg"
-                    alt="AgentXray inspecting AI execution graph nodes and tool calls"
-                    width={1200}
-                    height={800}
-                    priority
-                    className="h-auto w-full object-cover"
-                  />
-                </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#1b274a] px-4 py-3 text-xs text-[#f5ebd8]">
-                  <span className="inline-flex items-center gap-2 font-mono font-bold text-[#f38c2b]">
-                    <span className="h-2 w-2 rounded-full bg-[#f38c2b]" />
-                    LIVE EXECUTION X-RAY
-                  </span>
-                  <span className="font-mono text-[11px] text-[#e7d7ba]">
-                    Trace DAG · TTFT · Tool Args · USD/INR Cost
-                  </span>
-                </div>
+          <div className="border-y border-line">
+            <div className="sheet">
+              <div className="-mx-5 border-line sm:mx-0 sm:border-x">
+                <RunFlow steps={SAMPLE_STEPS} name="customer-question" showcase />
               </div>
             </div>
           </div>
         </section>
 
-        <div className="mx-auto max-w-6xl space-y-24 px-6 py-16">
-          {/* Supported Models & Providers Bento Grid */}
-          <section id="models" className="space-y-8">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <div className="font-mono text-xs font-bold uppercase tracking-widest text-[#f38c2b]">
-                  Universal Model Ecosystem
-                </div>
-                <h2 className="mt-1.5 text-3xl font-extrabold tracking-tight text-[#1b274a]">
-                  One observability plane for every cloud &amp; local model
-                </h2>
-              </div>
-              <Link
-                href="/docs#proxy-guides"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#1b274a]/20 bg-[#fbf6ec] px-3.5 py-2 text-xs font-bold text-[#1b274a] transition hover:border-[#f38c2b]"
-              >
-                View integration snippets
-                <ArrowRight className="h-3.5 w-3.5 text-[#f38c2b]" />
-              </Link>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {MODEL_ECOSYSTEM.map((item) => (
-                <div
-                  key={item.provider}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#1b274a]/12 bg-[#fbf6ec] p-5 shadow-[0_8px_24px_-12px_rgba(27,39,74,0.12)] transition duration-200 hover:-translate-y-0.5 hover:border-[#f38c2b]"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-base font-extrabold text-[#1b274a]">
-                        {item.provider}
-                      </h3>
-                      <span className="rounded-full bg-[#f38c2b]/20 px-2.5 py-0.5 font-mono text-[10.5px] font-bold text-[#1b274a]">
-                        {item.tag}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {item.models.map((m) => (
-                        <span
-                          key={m}
-                          className="rounded-lg border border-[#1b274a]/12 bg-[#f5ebd8] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#1b274a]"
-                        >
-                          {m}
-                        </span>
-                      ))}
-                    </div>
-
-                    <p className="mt-3 text-xs leading-relaxed text-[#1b274a]/75">
-                      {item.summary}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 rounded-xl bg-[#1b274a] px-3 py-2 font-mono text-[11px] font-semibold text-[#f38c2b]">
-                    {item.endpoint}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Visual Feature Showcase 1: Universal LLM Proxy */}
-          <section
-            id="product"
-            className="grid items-center gap-10 rounded-3xl border border-[#1b274a]/12 bg-[#fbf6ec] p-6 shadow-[0_18px_48px_-20px_rgba(27,39,74,0.18)] lg:grid-cols-12 lg:p-10"
-          >
-            <div className="lg:col-span-6">
-              <div className="overflow-hidden rounded-2xl border border-[#1b274a]/12 bg-[#e7d7ba] p-2">
-                <Image
-                  src="/images/proxy-architecture.jpg"
-                  alt="AgentXray universal LLM proxy routing cloud and local models"
-                  width={1200}
-                  height={720}
-                  className="h-auto w-full rounded-xl object-cover"
+        {/* The same run on one clock */}
+        <section id="timeline">
+          <div className="sheet grid gap-x-8 gap-y-6 pb-12 pt-20 lg:grid-cols-12 lg:items-end lg:pt-32">
+            <h2 className="text-balance text-[32px] font-medium leading-[1.12] tracking-[-0.01em] sm:text-[44px] sm:tracking-[-0.02em] lg:col-span-8">
+              Then read the same run on one clock
+            </h2>
+            <p className="text-base leading-[26px] text-fg-2 lg:col-span-4">
+              Every step sits where it happened, to the millisecond. Select one to see what it took,
+              what went in and what came out.
+            </p>
+          </div>
+          <div className="border-y border-line bg-sunken">
+            <div className="sheet">
+              <div className="-mx-5 border-line sm:mx-0 sm:border-x">
+                <RunFilm
+                  spans={SAMPLE_RUN}
+                  selectedId={step.id}
+                  onSelect={setStepId}
+                  rowHeight={56}
                 />
+                <dl
+                  aria-live="polite"
+                  className="grid grid-cols-2 border-t border-line text-sm lg:grid-cols-[208px_repeat(4,minmax(0,1fr))]"
+                >
+                  {[
+                    ["Sample run", "customer-question"],
+                    ["Step", step.name],
+                    ["Took", `${formatMs(step.duration)}, ${Math.round((step.duration / RUN_LENGTH) * 100)}% of the run`],
+                    ["Input", step.input],
+                    ["Output", step.output],
+                  ].map(([term, value], i) => (
+                    <div
+                      key={term}
+                      className={`min-w-0 px-3 py-4 sm:px-5 lg:border-r lg:border-line lg:last:border-r-0 ${
+                        i === 0 ? "hidden lg:block" : ""
+                      }`}
+                    >
+                      <dt className="text-[13px] text-fg-3">{term}</dt>
+                      <dd className={`mt-1 truncate tabular-nums ${term === "Took" ? "text-examined-text" : ""}`}>
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
             </div>
+          </div>
+        </section>
 
-            <div className="space-y-4 lg:col-span-6">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#1b274a] px-3 py-1 font-mono text-[11px] font-bold text-[#f38c2b]">
-                <Layers className="h-3.5 w-3.5" />
-                Zero-Buffer Reverse Proxy
-              </div>
-              <h2 className="text-2xl font-extrabold tracking-tight text-[#1b274a] sm:text-3xl">
-                Keep your existing app code. Stream tokens with zero added lag.
-              </h2>
-              <p className="text-sm leading-relaxed text-[#1b274a]/80">
-                Point your SDK{" "}
-                <code className="rounded bg-[#1b274a] px-1.5 py-0.5 font-mono text-xs text-[#f38c2b]">
-                  base_url
-                </code>{" "}
-                to AgentXray and attach your project key. Upstream SSE chunks flow straight to your users while AgentXray records Time-to-First-Token, tokens/sec, tool calls, and actual usage asynchronously.
-              </p>
-              <div className="grid gap-3 pt-2 sm:grid-cols-2">
-                <div className="rounded-2xl border border-[#1b274a]/12 bg-[#f5ebd8] p-4">
-                  <div className="text-xs font-extrabold text-[#1b274a]">
-                    Your Credentials Stay Yours
-                  </div>
-                  <div className="mt-1 text-xs leading-relaxed text-[#1b274a]/75">
-                    Provider keys are forwarded per request and never persisted or logged in trace payloads.
-                  </div>
-                </div>
-                <div className="rounded-2xl border border-[#1b274a]/12 bg-[#f5ebd8] p-4">
-                  <div className="text-xs font-extrabold text-[#1b274a]">
-                    Out-of-Order Resilient
-                  </div>
-                  <div className="mt-1 text-xs leading-relaxed text-[#1b274a]/75">
-                    Parent-child spans reconstruct complete DAGs even when async tasks finish out of sequence.
-                  </div>
-                </div>
-              </div>
+        {/* Models: a ruled table */}
+        <section id="models" className="sheet py-20 lg:py-32">
+          <div className="grid gap-x-8 gap-y-6 lg:grid-cols-12 lg:items-end">
+            <h2 className="text-balance text-[32px] font-medium leading-[1.12] tracking-[-0.01em] sm:text-[44px] sm:tracking-[-0.02em] lg:col-span-8">
+              Cloud models, local models and your own code in the same run
+            </h2>
+            <p className="lg:col-span-4 lg:text-right">
+              <Link href="/docs#proxy-guides" className="link text-[15px]">
+                See the snippet for each provider
+              </Link>
+            </p>
+          </div>
+
+          <div className="mt-12 border-t border-line-strong">
+            <div className="hidden h-10 grid-cols-12 items-center gap-8 text-[13px] text-fg-3 lg:grid">
+              <span className="col-span-2">Provider</span>
+              <span className="col-span-3">Models</span>
+              <span className="col-span-3">How to connect</span>
+              <span className="col-span-4">What gets recorded</span>
             </div>
-          </section>
-
-          {/* Interactive 5-Line Integration Section */}
-          <section className="grid items-start gap-8 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-5">
-              <div className="font-mono text-xs font-bold uppercase tracking-widest text-[#f38c2b]">
-                5-Line Integration
+            {MODELS.map((item) => (
+              <div
+                key={item.provider}
+                className="grid gap-x-8 gap-y-1 border-t border-line py-5 text-[15px] leading-[22px] lg:grid-cols-12"
+              >
+                <h3 className="font-medium lg:col-span-2">{item.provider}</h3>
+                <p className="text-fg-2 lg:col-span-3">{item.models}</p>
+                <p className="break-words font-mono text-[13px] leading-[22px] text-fg-2 lg:col-span-3">
+                  {item.connect}
+                </p>
+                <p className="text-fg-2 lg:col-span-4">{item.records}</p>
               </div>
-              <h2 className="text-3xl font-extrabold tracking-tight text-[#1b274a]">
-                Connect OpenAI, Claude, Ollama, or custom RAG in seconds
+            ))}
+          </div>
+        </section>
+
+        {/* Proxy */}
+        <section id="product" className="border-t border-line">
+          <div className="sheet grid lg:grid-cols-12">
+            <div className="py-16 lg:col-span-5 lg:py-24 lg:pr-12">
+              <h2 className="text-balance text-[32px] font-medium leading-[1.12] tracking-[-0.01em] sm:text-[40px]">
+                Your users get the stream while AgentXray takes the copy
               </h2>
-              <p className="text-sm leading-relaxed text-[#1b274a]/80">
-                Combine proxy capture with our Python SDK context managers (
-                <code className="font-mono font-bold">ax.trace</code>,{" "}
-                <code className="font-mono font-bold">ax.span</code>,{" "}
-                <code className="font-mono font-bold">@ax.trace_fn</code>) or OpenTelemetry OTLP exports to inspect vector retrieval and SQL queries beside LLM calls.
+              <p className="mt-6 text-base leading-[26px] text-fg-2">
+                Point your SDK’s <code className="code-inline text-fg">base_url</code> at AgentXray and add
+                your project key. Chunks pass straight through to your app. Time to first token, tokens
+                per second, tool calls and usage are recorded on the side.
               </p>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {(
-                  [
-                    ["openai", "OpenAI Proxy"],
-                    ["sdk", "Python SDK (RAG)"],
-                    ["anthropic", "Anthropic Claude"],
-                    ["ollama", "Ollama Local"],
-                  ] as const
-                ).map(([key, label]) => (
+              <dl className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
+                <div className="border-t border-line pt-4">
+                  <dt className="text-[15px] font-medium">Provider keys are never stored</dt>
+                  <dd className="mt-1 text-[15px] leading-[22px] text-fg-2">
+                    They are forwarded with each request and kept out of trace payloads
+                  </dd>
+                </div>
+                <div className="border-t border-line pt-4">
+                  <dt className="text-[15px] font-medium">Late spans still find their place</dt>
+                  <dd className="mt-1 text-[15px] leading-[22px] text-fg-2">
+                    Parents and children are matched up even when async tasks finish out of order
+                  </dd>
+                </div>
+              </dl>
+            </div>
+            <div className="-mx-5 border-t border-line bg-sunken sm:mx-0 sm:border-x lg:col-span-7 lg:border-t-0">
+              <StreamDiagram />
+            </div>
+          </div>
+        </section>
+
+        {/* Integration */}
+        <section className="border-t border-line">
+          <div className="sheet grid gap-x-8 gap-y-10 py-20 lg:grid-cols-12 lg:py-32">
+            <div className="min-w-0 lg:col-span-7">
+              <div role="group" aria-label="Integration" className="mb-4 flex gap-6 overflow-x-auto border-b border-line">
+                {PREVIEW_TABS.map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
+                    aria-pressed={previewTab === key}
                     onClick={() => setPreviewTab(key)}
-                    className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                    className={`h-11 shrink-0 border-b text-[15px] transition-colors focus-visible:-outline-offset-2 ${
                       previewTab === key
-                        ? "border-[#f38c2b] bg-[#f38c2b] text-[#1b274a] shadow-sm"
-                        : "border-[#1b274a]/15 bg-[#fbf6ec] text-[#1b274a]/80 hover:border-[#f38c2b]"
+                        ? "border-fg text-fg"
+                        : "border-transparent text-fg-2 hover:text-fg"
                     }`}
                   >
                     {label}
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div className="space-y-3 lg:col-span-7">
-              <CodeBlock
-                title={previewSnippets[previewTab].title}
-                language="python"
-                code={previewSnippets[previewTab].code}
-              />
-              <div className="rounded-2xl border border-[#1b274a]/12 bg-[#fbf6ec] p-4 shadow-xs">
-                <div className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#1b274a]/65">
-                  Reconstructed Execution DAG Flow
-                </div>
-                <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold">
-                  {[
-                    "trace_root",
-                    "retrieval_completed",
-                    "llm_request",
-                    "tool_call",
-                    "llm_response",
-                  ].map((stage, idx, arr) => (
-                    <span key={stage} className="inline-flex items-center gap-2">
-                      <span
-                        className={`rounded-lg px-2.5 py-1 ${
-                          idx === 2 || idx === 3
-                            ? "bg-[#f38c2b] text-[#1b274a]"
-                            : "bg-[#1b274a] text-[#f5ebd8]"
-                        }`}
-                      >
-                        {stage}
-                      </span>
-                      {idx < arr.length - 1 && (
-                        <span className="text-[#f38c2b]">→</span>
-                      )}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Visual Feature Showcase 2: GPU & Analytics */}
-          <section className="grid items-center gap-10 rounded-3xl border border-[#1b274a]/12 bg-[#fbf6ec] p-6 shadow-[0_18px_48px_-20px_rgba(27,39,74,0.18)] lg:grid-cols-12 lg:p-10">
-            <div className="space-y-4 lg:col-span-6">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#1b274a] px-3 py-1 font-mono text-[11px] font-bold text-[#f38c2b]">
-                <Cpu className="h-3.5 w-3.5" />
-                Analytics &amp; Local GPU Telemetry
-              </div>
-              <h2 className="text-2xl font-extrabold tracking-tight text-[#1b274a] sm:text-3xl">
-                Track P95 latency, USD/INR token cost, and NVIDIA VRAM live
-              </h2>
-              <p className="text-sm leading-relaxed text-[#1b274a]/80">
-                Monitor request volume, error rates, slowest traces, and most expensive runs with an editable per-million-token pricing registry. Running local Ollama or vLLM? Inspect live GPU compute, VRAM, temperature, and wattage via{" "}
-                <code className="font-mono font-bold">pynvml</code>—or test anytime with labeled simulator mode.
-              </p>
-              <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                {["USD & INR Toggle", "P95 Latency Buckets", "pynvml + Simulator"].map(
-                  (pill) => (
-                    <span
-                      key={pill}
-                      className="rounded-xl border border-[#1b274a]/15 bg-[#f5ebd8] px-3 py-1.5"
-                    >
-                      {pill}
-                    </span>
-                  ),
-                )}
-              </div>
-            </div>
-
-            <div className="lg:col-span-6">
-              <div className="overflow-hidden rounded-2xl border border-[#1b274a]/12 bg-[#e7d7ba] p-2">
-                <Image
-                  src="/images/gpu-inspector.jpg"
-                  alt="AgentXray GPU telemetry and latency analytics illustration"
-                  width={1200}
-                  height={900}
-                  className="h-auto w-full rounded-xl object-cover"
+              <div className="lg:min-h-[384px]">
+                <CodeBlock
+                  title={previewSnippets[previewTab].title}
+                  language="python"
+                  code={previewSnippets[previewTab].code}
                 />
               </div>
             </div>
-          </section>
-
-          {/* How It Works & Bento Capabilities */}
-          <section id="workflow" className="space-y-8">
-            <div className="mx-auto max-w-2xl space-y-2 text-center">
-              <div className="font-mono text-xs font-bold uppercase tracking-widest text-[#f38c2b]">
-                3-Minute Onboarding
-              </div>
-              <h2 className="text-3xl font-extrabold tracking-tight text-[#1b274a]">
-                From zero to live AI X-Ray in three steps
+            <div className="lg:col-span-4 lg:col-start-9">
+              <h2 className="text-balance text-[32px] font-medium leading-[1.12] tracking-[-0.01em] sm:text-[40px]">
+                Change one URL, keep the rest of your app
               </h2>
+              <p className="mt-6 text-base leading-[26px] text-fg-2">
+                The proxy covers LLM calls. For vector search and SQL, wrap the step with{" "}
+                <code className="code-inline text-fg">ax.trace</code>,{" "}
+                <code className="code-inline text-fg">ax.span</code> or{" "}
+                <code className="code-inline text-fg">@ax.trace_fn</code>, or send OpenTelemetry
+                spans over OTLP.
+              </p>
+              <h3 className="mt-10 text-[15px] font-medium">What a run is rebuilt from</h3>
+              <ol className="mt-3 border-l border-line-strong font-mono text-[13px]">
+                {["trace_root", "retrieval_completed", "llm_request", "tool_call", "llm_response"].map(
+                  (stage) => (
+                    <li key={stage} className="flex h-8 items-center gap-3 text-fg-2">
+                      <span className="h-px w-3 bg-line-strong" />
+                      {stage}
+                    </li>
+                  ),
+                )}
+              </ol>
             </div>
+          </div>
+        </section>
 
-            <div className="grid gap-4 md:grid-cols-3">
-              {[
-                {
-                  num: "01",
-                  title: "Create Account & Project",
-                  desc: "Sign up to provision your organization and generate an isolated SHA-256 hashed ax_live_* project key.",
-                },
-                {
-                  num: "02",
-                  title: "Route Proxy or Attach SDK",
-                  desc: "Point OPENAI_BASE_URL to /v1 with X-AgentXray-Key, or trace RAG & SQL steps via the Python SDK.",
-                },
-                {
-                  num: "03",
-                  title: "Debug Graphs & Costs Live",
-                  desc: "Watch WebSocket-streamed spans build React Flow DAGs, inspect tool arguments, and track latency.",
-                },
-              ].map((step) => (
-                <div
-                  key={step.num}
-                  className="rounded-2xl border border-[#1b274a]/12 bg-[#fbf6ec] p-6 shadow-xs"
+        {/* Analytics and GPU */}
+        <section className="border-t border-line">
+          <div className="sheet grid lg:grid-cols-12">
+            <div className="order-2 -mx-5 border-t border-line bg-sunken sm:mx-0 sm:border-x lg:order-1 lg:col-span-7 lg:border-t-0">
+              <GpuReadout />
+            </div>
+            <div className="py-16 lg:order-2 lg:col-span-5 lg:py-24 lg:pl-12">
+              <h2 className="text-balance text-[32px] font-medium leading-[1.12] tracking-[-0.01em] sm:text-[40px]">
+                What each run cost, and what the GPU was doing
+              </h2>
+              <p className="mt-6 text-base leading-[26px] text-fg-2">
+                Follow request volume, error rate, P95 latency, the slowest traces and the most
+                expensive ones. Prices per million tokens are yours to edit, and costs switch between
+                USD and INR.
+              </p>
+              <p className="mt-4 text-base leading-[26px] text-fg-2">
+                Running Ollama or vLLM? Compute, memory, temperature and power come from{" "}
+                <code className="code-inline text-fg">pynvml</code>. With no NVIDIA card, a simulator
+                fills in and says so.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Steps and features */}
+        <section id="workflow" className="border-t border-line">
+          <div className="sheet py-20 lg:py-32">
+            <h2 className="max-w-[720px] text-balance text-[32px] font-medium leading-[1.12] tracking-[-0.01em] sm:text-[44px] sm:tracking-[-0.02em]">
+              From sign-up to your first run on film
+            </h2>
+            <ol className="mt-12 grid border-t border-line-strong lg:grid-cols-12">
+              {STEPS.map((item, i) => (
+                <li
+                  key={item.title}
+                  className={`border-b border-line py-8 lg:border-b-0 lg:border-r lg:pr-8 lg:last:border-r-0 ${
+                    ["lg:col-span-3", "lg:col-span-5 lg:pl-8", "lg:col-span-4 lg:pl-8"][i]
+                  }`}
                 >
-                  <span className="inline-block rounded-lg bg-[#f38c2b] px-2.5 py-1 font-mono text-xs font-extrabold text-[#1b274a]">
-                    STEP {step.num}
-                  </span>
-                  <h3 className="mt-3 text-base font-extrabold text-[#1b274a]">
-                    {step.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#1b274a]/75">
-                    {step.desc}
-                  </p>
-                </div>
+                  <span className="text-sm tabular-nums text-fg-3">{i + 1}</span>
+                  <h3 className="mt-6 text-balance text-xl font-medium leading-7">{item.title}</h3>
+                  <p className="mt-2 text-[15px] leading-[22px] text-fg-2">{item.desc}</p>
+                </li>
               ))}
-            </div>
+            </ol>
 
-            <div className="grid gap-4 md:grid-cols-3">
-              {[
-                {
-                  icon: <GitBranch className="h-5 w-5 text-[#f38c2b]" />,
-                  title: "Interactive React Flow DAG",
-                  desc: "Dagre auto-layout, minimap, zoom/pan, animated running nodes, and 5-tab Span Inspector.",
-                },
-                {
-                  icon: <Activity className="h-5 w-5 text-[#f38c2b]" />,
-                  title: "WebSocket + HTTP Recovery",
-                  desc: "Real-time /ws/projects/{id} updates paired with event deduplication and reconnect replay.",
-                },
-                {
-                  icon: <ShieldCheck className="h-5 w-5 text-[#f38c2b]" />,
-                  title: "Enterprise-Ready Security",
-                  desc: "Argon2id auth, RBAC memberships, secret redaction, payload bounds, and audit logs.",
-                },
-                {
-                  icon: <Coins className="h-5 w-5 text-[#f38c2b]" />,
-                  title: "Honest Token Accounting",
-                  desc: "Never invents token counts—clearly distinguishes recorded usage from unavailable metrics.",
-                },
-                {
-                  icon: <Layers className="h-5 w-5 text-[#f38c2b]" />,
-                  title: "SQLite Local or PostgreSQL",
-                  desc: "Runs standalone with zero containers, or scales centrally via asyncpg + Alembic.",
-                },
-                {
-                  icon: <BookOpen className="h-5 w-5 text-[#f38c2b]" />,
-                  title: "Copy-Ready Onboarding",
-                  desc: "Built-in interactive documentation and per-project connection tester.",
-                },
-              ].map((feat) => (
-                <div
-                  key={feat.title}
-                  className="rounded-2xl border border-[#1b274a]/12 bg-[#fbf6ec] p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#f38c2b]"
-                >
-                  <div className="inline-flex rounded-xl bg-[#1b274a] p-2.5">
-                    {feat.icon}
+            <div className="mt-20 grid gap-x-8 gap-y-6 lg:mt-24 lg:grid-cols-12">
+              <h3 className="text-2xl font-medium leading-8 lg:col-span-4">What comes with it</h3>
+              <dl className="lg:col-span-8">
+                {FEATURES.map(([term, desc]) => (
+                  <div
+                    key={term}
+                    className="grid gap-x-8 gap-y-1 border-t border-line py-4 text-[15px] leading-[22px] last:border-b sm:grid-cols-8"
+                  >
+                    <dt className="font-medium sm:col-span-3">{term}</dt>
+                    <dd className="text-fg-2 sm:col-span-5">{desc}</dd>
                   </div>
-                  <h3 className="mt-3 text-sm font-extrabold text-[#1b274a]">
-                    {feat.title}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#1b274a]/75">
-                    {feat.desc}
-                  </p>
-                </div>
-              ))}
+                ))}
+              </dl>
             </div>
-          </section>
+          </div>
+        </section>
 
-          {/* Bottom CTA Banner */}
-          <section className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-[#1b274a] p-8 text-[#f5ebd8] shadow-xl lg:p-10">
-            <div className="flex items-start gap-4">
-              <BrandMark size={44} />
-              <div className="max-w-xl space-y-1.5">
-                <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#f38c2b]">
-                  Open-Source &amp; Free Forever
-                </div>
-                <h2 className="text-2xl font-extrabold text-[#fbf6ec]">
-                  Ready to X-Ray your AI agents and RAG pipelines?
-                </h2>
-                <p className="text-xs leading-relaxed text-[#e7d7ba]/85">
-                  Create your local workspace in seconds or explore the full API &amp; SDK implementation guide.
-                </p>
+        {/* Closing */}
+        <section className="border-t border-line">
+          <div className="sheet grid gap-x-8 gap-y-8 py-20 lg:grid-cols-12 lg:items-end lg:py-24">
+            <h2 className="text-balance text-[36px] font-medium leading-[1.08] tracking-[-0.01em] sm:text-[56px] sm:tracking-[-0.03em] lg:col-span-8">
+              Put your next agent run on film
+            </h2>
+            <div className="lg:col-span-4">
+              <p className="text-base leading-[26px] text-fg-2">
+                Free and open source. Start a local workspace, or read the API and SDK guide first.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/register" className="btn btn-lg btn-primary">
+                  Create account
+                </Link>
+                <Link href="/docs" className="btn btn-lg btn-secondary">
+                  Read the guide
+                </Link>
               </div>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/register"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#f38c2b] px-5 py-3 text-sm font-bold text-[#1b274a] transition hover:bg-[#df7a1a]"
-              >
-                Get Started Free
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/docs"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#e7d7ba]/30 px-5 py-3 text-sm font-semibold text-[#fbf6ec] transition hover:border-[#f38c2b] hover:text-[#f38c2b]"
-              >
-                Implementation Guide
-              </Link>
-            </div>
-          </section>
-        </div>
+          </div>
+        </section>
       </main>
 
-      <footer className="border-t border-[#1b274a]/12 bg-[#dfd0b1] px-6 py-8 text-xs text-[#1b274a]/80">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 font-mono font-semibold">
-            <BrandMark size={24} />
-            <span>AgentXray · Open-source MIT License</span>
-          </div>
-          <div className="flex items-center gap-6 font-semibold">
-            <Link href="/docs" className="hover:text-[#f38c2b]">
-              Documentation
-            </Link>
-            <Link href="/login" className="hover:text-[#f38c2b]">
-              Sign in
-            </Link>
-            <Link href="/register" className="hover:text-[#f38c2b]">
-              Create Account
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
